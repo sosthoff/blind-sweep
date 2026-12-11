@@ -12,6 +12,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import keyservice  # noqa: E402
+
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "workshop")
 
 
@@ -86,5 +89,6 @@ if __name__ == "__main__":
 git("add", "-A")
 git("commit", "-q", "-m", "Toy Tracker v1")
 
+keyservice.register(fake.values())  # North Pole Cloud knows these keys as active
 print(f"Leaky workshop ready at {ROOT}")
 print("Planted: 6 fake secrets (5 in files, 1 only in git history).")

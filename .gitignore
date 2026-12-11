@@ -4,3 +4,4 @@ workshop/
 .env
 *.env
 .DS_Store
+demo/.keyservice.json

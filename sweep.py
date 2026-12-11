@@ -11,6 +11,8 @@ import json
 import os
 import re
 import sys
+import urllib.error
+import urllib.request
 
 from openai import OpenAI
 
@@ -18,7 +20,8 @@ import fixer
 import scanner
 
 MODEL = os.environ.get("SWEEP_MODEL", "grok-4.7")
-MAX_TURNS = 24
+MAX_TURNS = 30
+KEYSERVICE = os.environ.get("KEYSERVICE_URL", "http://127.0.0.1:8765")
 
 SYSTEM = """You are Santa's Security Elf. You clean leaked credentials out of a code repository.
 You never see secret values: only redacted findings. Values are moved by your tools, not by you.
@@ -28,9 +31,13 @@ Work like this:
 2. For each finding in the working tree, call fix_finding with a good UPPER_SNAKE_CASE env var name.
    Reuse the name the code already uses when there is one (e.g. XAI_API_KEY). For a generic key such
    as "password" inside a database block, choose a descriptive name like DB_PASSWORD.
-3. Findings marked only_in_git_history cannot be removed by editing files: call flag_for_rotation.
+3. Every leaked key should be considered compromised. Call rotate_secret for each finding:
+   for working-tree findings use the same env var name you used in fix_finding; for findings marked
+   only_in_git_history (which editing files cannot remove) use the name the code used.
+   If rotation fails (provider unsupported or unreachable), call flag_for_rotation instead.
 4. Call rescan to confirm the working tree is clean.
-5. Finish with a short report: what you fixed, what must be rotated and why, and one sentence on risk.
+5. Finish with a short report: what you fixed, what you rotated, anything that still needs a human,
+   and one sentence on risk.
 Never ask for or guess secret values."""
 
 TOOLS = [
@@ -56,6 +63,14 @@ TOOLS = [
             "finding_id": {"type": "string"}, "reason": {"type": "string"}},
             "required": ["finding_id", "reason"]}}},
     {"type": "function", "function": {
+        "name": "rotate_secret",
+        "description": "Revoke the leaked key at its provider and store the replacement in the 1Password "
+                       "Environment under env_var_name. You never see either key.",
+        "parameters": {"type": "object", "properties": {
+            "finding_id": {"type": "string"},
+            "env_var_name": {"type": "string", "description": "UPPER_SNAKE_CASE"}},
+            "required": ["finding_id", "env_var_name"]}}},
+    {"type": "function", "function": {
         "name": "rescan", "description": "Scan the working tree again and report what is left.",
         "parameters": {"type": "object", "properties": {}}}},
 ]
@@ -74,11 +89,13 @@ class Sweep:
         self.root, self.vault = root, vault
         self.findings = {f.id: f for f in scanner.scan(root)}
         self.all_values = {f.value for f in self.findings.values()}
-        self.fixed, self.rotate, self.outbound = [], [], []
+        self.fixed, self.rotate, self.rotated, self.outbound = [], [], [], []
 
     def redact(self, text):
         for f in self.findings.values():
             text = text.replace(f.value, f"[REDACTED {f.id}]")
+        for v in self.all_values:  # includes replacement keys from rotation
+            text = text.replace(v, "[REDACTED]")
         return text
 
     def leaks(self):
@@ -116,6 +133,26 @@ class Sweep:
         say("red", f"  ♻️  {f.id} {f.kind} must be rotated: {reason}")
         self.rotate.append((f, reason))
         return {"ok": True}
+
+    def rotate_secret(self, finding_id, env_var_name):
+        f = self.findings[finding_id]
+        if not fixer.NAME_RX.match(env_var_name):
+            return {"error": "env_var_name must be UPPER_SNAKE_CASE"}
+        req = urllib.request.Request(f"{KEYSERVICE}/rotate", method="POST", data=b"",
+                                     headers={"Authorization": f"Bearer {f.value}"})
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                new = json.load(r)["new_key"]
+        except urllib.error.HTTPError as e:
+            return {"error": f"provider refused rotation (HTTP {e.code})"}
+        except (urllib.error.URLError, OSError):
+            return {"error": "provider unreachable"}
+        self.all_values.add(new)
+        self.vault.stored.pop(f.fingerprint, None)
+        self.vault.put(env_var_name, new, scanner.hashlib.sha256(new.encode()).hexdigest()[:10])
+        say("green", f"  ♻️  {f.id} {f.kind} rotated: old key revoked, new key → 1Password as {env_var_name}")
+        self.rotated.append((f, env_var_name))
+        return {"ok": True, "old_key": "revoked at provider", "new_key": f"stored in 1Password as {env_var_name}"}
 
     def rescan(self):
         left = [f for f in scanner.scan(self.root) if not f.commit]
@@ -162,6 +199,7 @@ def main():
     left = [f for f in scanner.scan(args.repo) if not f.commit]
     say("bold", "\n── Sweep report ──")
     say("green", f"  moved to 1Password: {len(sweep.fixed)}")
+    say("green", f"  rotated (old key dead): {len(sweep.rotated)}")
     say("red" if sweep.rotate else "green", f"  must rotate:        {len(sweep.rotate)}")
     say("red" if left else "green", f"  left in files:      {len(left)}")
     say("green" if sweep.leaks() == 0 else "red", f"  secrets seen by Grok: {sweep.leaks()}")
