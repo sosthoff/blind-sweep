@@ -160,28 +160,27 @@ class Sweep:
         return {"remaining_in_working_tree": [f.public() for f in left]}
 
 
-def main():
-    ap = argparse.ArgumentParser(description="Santa's Security Elf")
-    ap.add_argument("repo")
-    ap.add_argument("--vault", required=True, help="1Password Environment ID or name to store secrets in")
-    ap.add_argument("--dry-run", action="store_true", help="don't write to 1Password")
-    args = ap.parse_args()
-
+def run_sweep(repo, vault_env, dry_run=False):
+    """Run the elf on a repo. Returns (sweep, final_report_text)."""
     if not os.environ.get("XAI_API_KEY"):
         sys.exit("Missing XAI_API_KEY. Run with: op run --environment <id> -- python sweep.py ...")
 
-    sweep = Sweep(args.repo, fixer.Vault(args.vault, args.dry_run))
-    say("bold", f"🧝 Security Elf sweeping {args.repo}: {len(sweep.findings)} leaked secret(s) found")
+    sweep = Sweep(repo, fixer.Vault(vault_env, dry_run))
+    say("bold", f"🧝 Security Elf sweeping {repo}: {len(sweep.findings)} leaked secret(s) found")
+    report = ""
+    if not sweep.findings:
+        return sweep, "No leaked secrets found."
 
     client = OpenAI(api_key=os.environ["XAI_API_KEY"], base_url="https://api.x.ai/v1")
     messages = [{"role": "system", "content": SYSTEM},
-                {"role": "user", "content": f"Sweep the repo '{os.path.basename(os.path.abspath(args.repo))}'."}]
+                {"role": "user", "content": f"Sweep the repo '{os.path.basename(os.path.abspath(repo))}'."}]
     sweep.outbound += [m["content"] for m in messages]
 
     for _ in range(MAX_TURNS):
         msg = client.chat.completions.create(model=MODEL, messages=messages, tools=TOOLS).choices[0].message
         if not msg.tool_calls:
-            print("\n" + (msg.content or ""))
+            report = sweep.redact(msg.content or "")
+            print("\n" + report)
             break
         messages.append(msg.model_dump(exclude_none=True))
         for call in msg.tool_calls:
@@ -196,13 +195,23 @@ def main():
     else:
         say("red", "The elf ran out of steps.")
 
-    left = [f for f in scanner.scan(args.repo) if not f.commit]
+    left = [f for f in scanner.scan(repo) if not f.commit]
     say("bold", "\n── Sweep report ──")
     say("green", f"  moved to 1Password: {len(sweep.fixed)}")
     say("green", f"  rotated (old key dead): {len(sweep.rotated)}")
     say("red" if sweep.rotate else "green", f"  must rotate:        {len(sweep.rotate)}")
     say("red" if left else "green", f"  left in files:      {len(left)}")
     say("green" if sweep.leaks() == 0 else "red", f"  secrets seen by Grok: {sweep.leaks()}")
+    return sweep, report
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Santa's Security Elf")
+    ap.add_argument("repo")
+    ap.add_argument("--vault", required=True, help="1Password Environment ID or name to store secrets in")
+    ap.add_argument("--dry-run", action="store_true", help="don't write to 1Password")
+    args = ap.parse_args()
+    run_sweep(args.repo, args.vault, args.dry_run)
 
 
 if __name__ == "__main__":

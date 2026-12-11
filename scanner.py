@@ -2,6 +2,7 @@
 everything meant for the model goes through Finding.public()."""
 
 import hashlib
+import math
 import re
 import subprocess
 from dataclasses import dataclass, field
@@ -16,12 +17,15 @@ DETECTORS = [
     ("Slack bot token", re.compile(r"xox[baprs]-[A-Za-z0-9-]{20,}")),
     ("Private key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
 ]
-# key = "value" / key: "value" / KEY=value where the key name smells secret
-ASSIGN = re.compile(
-    r"""(?ix)["']?([A-Z0-9_]*(?:pass(?:word|wd)?|secret|token|api_?key|private_?key)[A-Z0-9_]*)["']?
-        \s*[:=]\s*["']?([^"'\s,}]{8,})["']?""")
-SKIP_DIRS = {".git", "node_modules", ".venv", "__pycache__"}
-PLACEHOLDER = re.compile(r"^\$\{?\w+\}?$|^os\.environ|^process\.env|^<.*>$")
+# name = "value" / name: "value" / NAME=value; the name and value are vetted by _looks_secret
+ASSIGN = re.compile(r"""["']?([A-Za-z_][A-Za-z0-9_.-]*)["']?\s*[:=]\s*(["']?)([^"'\s,;}]{8,})\2""")
+SECRET_WORDS = {"password", "passwd", "pwd", "secret", "token", "apikey", "privatekey", "accesskey",
+                "clientsecret", "authtoken", "bearer", "credentials"}
+NOT_SECRET_SUFFIX = {"path", "file", "name", "url", "uri", "id", "env", "type", "length", "len", "field",
+                     "header", "key_id", "prompt", "hint", "label", "placeholder", "policy", "min", "max"}
+SKIP_DIRS = {".git", "node_modules", ".venv", "__pycache__", "dist", "build", "vendor"}
+SKIP_FILES = re.compile(r"(\.min\.(js|css)|\.d\.ts|\.map|\.lock|-lock\.json|-lock\.yaml|\.svg)$")
+REFERENCE = re.compile(r"^[$%<{]|secrets\.|env\.|environ|getenv|process\.|\(|\)|^(true|false|null|none)$", re.I)
 
 
 @dataclass
@@ -63,11 +67,36 @@ def _scan_text(text, path):
                 hits.append((kind, lineno, m.group(0), _name_near(line, m.start())))
                 taken.add(m.group(0))
         for m in ASSIGN.finditer(line):
-            name, value = m.group(1), m.group(2)
-            if value in taken or any(value in t or t in value for t in taken) or PLACEHOLDER.match(value):
+            name, value = m.group(1), m.group(3)
+            if any(value in t or t in value for t in taken) or not _looks_secret(name, value):
                 continue
-            hits.append((f"Hardcoded {name.lower()}", lineno, value, name))
+            hits.append((f"Hardcoded {name.split('.')[-1].lower()}", lineno, value, name.split(".")[-1]))
     return hits
+
+
+def _words(name):
+    """api_key / apiKey / API-KEY -> ['api', 'key']"""
+    return [w.lower() for w in re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])", name.split(".")[-1])]
+
+
+def _looks_secret(name, value):
+    words = _words(name)
+    joined = ["".join(words[i:j]) for i in range(len(words)) for j in range(i + 1, len(words) + 1)]
+    if not SECRET_WORDS & set(joined + words):
+        return False
+    if words and (words[-1] in NOT_SECRET_SUFFIX or "_".join(words[-2:]) in NOT_SECRET_SUFFIX):
+        return False
+    if REFERENCE.search(value) or "/" in value or " " in value:
+        return False
+    return _entropy(value) >= 3.0 and len(set(_classes(value))) >= 2
+
+
+def _classes(v):
+    return ["l" if c.islower() else "u" if c.isupper() else "d" if c.isdigit() else "s" for c in v]
+
+
+def _entropy(v):
+    return -sum(v.count(c) / len(v) * math.log2(v.count(c) / len(v)) for c in set(v))
 
 
 def _name_near(line, pos):
@@ -87,7 +116,7 @@ def scan(root):
         findings.append(Finding(f"F{len(findings) + 1}", kind, path, line, value, name, commit))
 
     for p in sorted(root.rglob("*")):
-        if not p.is_file() or SKIP_DIRS & set(p.relative_to(root).parts):
+        if not p.is_file() or SKIP_DIRS & set(p.relative_to(root).parts) or SKIP_FILES.search(p.name):
             continue
         try:
             text = p.read_text()
@@ -115,7 +144,7 @@ def _scan_history(root):
             commit = raw[7:]
         elif raw.startswith("+++ b/"):
             path = raw[6:]
-        elif raw.startswith("+") and not raw.startswith("+++"):
+        elif raw.startswith("+") and not raw.startswith("+++") and not SKIP_FILES.search(path):
             for kind, _, value, name in _scan_text(raw[1:], path):
                 out.append((commit, path, 0, kind, value, name))
     return out
