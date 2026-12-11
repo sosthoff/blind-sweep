@@ -1,70 +1,84 @@
 # 🧝 Blind Sweep: Santa's Security Elf
 
-**The security agent that never sees your secrets.**
+**Security agents that handle your secrets without ever seeing them.**
 
 Mission: *Santa's Security Elf* (1Password × Grok Santa's Agenthon, Dec 12 2026).
 
-Point it at a repo full of leaked credentials. Grok triages and fixes every leak, but it only
-ever sees redacted findings (`xai-****(52 chars)`). The real values go straight from a local
-scanner into a **1Password Environment**, and the code is rewritten to read env vars. The app
-keeps working under `op run`, and the report proves **secrets seen by Grok: 0**.
+Leaked credentials happen in three places, so the elf works in three:
+
+| | What | How |
+|---|---|---|
+| **Sweep** (past) | Clean up secrets already in a repo, including git history | `sweep.py`: Grok triages and fixes every leak from *redacted* findings; values go straight into a **1Password Environment** and code is rewritten to read env vars |
+| **Rotate** | Make the leaked values worthless | `rotate_secret` revokes each key at the provider and stores the replacement **only in 1Password** |
+| **Guard** (future) | Stop new leaks from humans *and* AI agents | `pre-commit` hook that heals commits; a coding-agent hook that keeps agents away from secrets |
+| **Scale** | Every repo you own | `sweep_repos.py`: a naughty list across GitHub, and fix-to-PR |
+
+Throughout, the sweep report proves **secrets seen by Grok: 0**.
 
 ```
 🧝 Security Elf sweeping workshop: 6 leaked secret(s) found
-  🔐 F1 Slack bot token in .cursor/mcp.json → 1Password as SLACK_BOT_TOKEN
-  🔐 F2 Stripe secret key in .env → 1Password as STRIPE_SECRET_KEY
   🔐 F3 xAI API key in app.py → 1Password as XAI_API_KEY
-  🔐 F4 GitHub token in app.py → 1Password as GITHUB_TOKEN
   🔐 F5 Hardcoded password in config.json → 1Password as DB_PASSWORD
-  ♻️  F6 AWS access key must be rotated: only in git history (commit 61c3a20) ...
+  ...
+  ♻️  F3 xAI API key rotated: old key revoked, new key → 1Password as XAI_API_KEY
+  ♻️  F6 AWS access key rotated: old key revoked, new key → 1Password as AWS_ACCESS_KEY_ID
   🔎 rescan: 0 secret(s) left in the working tree
 ── Sweep report ──
-  moved to 1Password: 5   must rotate: 1   left in files: 0   secrets seen by Grok: 0
+  moved to 1Password: 5   rotated (old key dead): 6   left in files: 0   secrets seen by Grok: 0
 ```
 
-## How it works
+## Pieces
 
-| Piece | Job |
+| File | Job |
 |---|---|
-| `scanner.py` | Regex detectors (xAI, OpenAI, GitHub, AWS, Stripe, Slack, private keys, `password=`-style assignments) over the working tree **and git history**. Values stay inside `Finding`; the model gets `Finding.public()` only. |
-| `fixer.py` | `Vault.put` pipes each value to `op environment secret create NAME -` over **stdin** (never argv). `rewrite` swaps the literal for `os.environ.get(...)` in Python, `process.env.X` in JS, `${X}` in JSON/YAML, and removes `.env` lines + gitignores/untracks the file. |
-| `sweep.py` | Grok (`grok-4.7`, tool calling) drives `list_findings → show_context → fix_finding / flag_for_rotation → rescan`. Every tool result is redacted again, and every byte sent to Grok is checked against the real values for the leak counter. |
-| `demo/make_workshop.py` | Builds a fresh leaky "Toy Tracker" repo with **randomly generated fake** secrets (incl. one only in git history). Run it to reset between demos. |
-
-Design choices worth telling judges:
-- **Model sees fingerprints, tools touch values.** Same pattern as the starter elf, applied to cleanup.
-- **History is honest:** editing files can't un-leak a commit, so the elf flags those for rotation instead of pretending.
-- **Secrets never on the command line**: stdin JSON into `op`, so nothing shows in `ps` or shell history.
+| `scanner.py` | Format detectors (xAI, OpenAI, GitHub, AWS, Stripe, Slack, private keys) plus a vetted generic detector for `password=`-style assignments (whole-word names, random-looking values, skips `${{ secrets.X }}`, env lookups, minified/generated files). Scans working tree **and git history**. Values never leave `Finding`; models get `Finding.public()`. |
+| `fixer.py` | `Vault.put` pipes values to `op environment secret create NAME -` over **stdin** (never argv). `rewrite` → `os.environ.get(...)` (Python), `process.env.X` (JS), `${X}` (JSON/YAML), and strips/gitignores/untracks `.env` files. |
+| `sweep.py` | Grok (`grok-4.7`, tool calling): `list_findings → show_context → fix_finding → rotate_secret / flag_for_rotation → rescan`. Every tool result is redacted again and every byte sent to Grok is checked for leaks. |
+| `guard_commit.py` + `install_hooks.sh` | Pre-commit hook. `fix` mode: vault, rewrite, re-stage, commit goes through clean. `block` mode: refuse. Per repo or global (`core.hooksPath`, chains to the repo's own hook). |
+| `guard_agent.py` + `install_agent_guard.py` | Claude Code `PreToolUse` hook: denies reading `.env`/keys/credentials, secret-dumping commands (`cat .env`, `printenv`, `op read`, `--reveal`, even `op run -- printenv`), and when an agent writes a key into code, vaults it and tells the agent which env var to use. Redacted audit log in `~/.blind-sweep/agent-guard.log`. |
+| `sweep_repos.py` | Clones every repo you own into `~/.blind-sweep/repos`, scans locally, prints a ranked naughty list. `--fix owner/repo` runs the elf on a branch and commits; `--open-pr` pushes and opens a PR with the report. |
+| `demo/make_workshop.py` | Builds a fresh leaky "Toy Tracker" repo with **randomly generated fake** secrets (one only in history). Reset between demos. |
+| `demo/keyservice.py` | "North Pole Cloud": a fake provider (stores only key hashes) so rotation is real in the demo: a leaked key answers 200 before the sweep, 401 after. |
 
 ## Setup (once per laptop)
 
-Needs: Python 3.9+, 1Password app with **Settings → Developer → Integrate with 1Password CLI** on,
-1Password CLI ≥ 2.41, and an xAI API key with credits.
+Needs Python 3.9+, the 1Password app with **Settings → Developer → Integrate with 1Password CLI**,
+1Password CLI ≥ 2.41, an xAI API key with credits, and `gh` (for `sweep_repos.py`).
 
 ```bash
-git clone <this repo> && cd blind-sweep
+git clone git@github.com:sosthoff/blind-sweep.git && cd blind-sweep
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-op environment create blind-sweep-demo          # note the ID → VAULT_ENV
-# GROK_ENV: an Environment that holds XAI_API_KEY (e.g. your santa-elf one)
-op environment list
-export GROK_ENV=<id with XAI_API_KEY> VAULT_ENV=<blind-sweep-demo id>
+op environment create blind-sweep-demo          # → VAULT_ENV
+op environment list                             # GROK_ENV = an Environment holding XAI_API_KEY
+export GROK_ENV=<id> VAULT_ENV=<id>
 ```
 
-## Demo script (~2 minutes)
+Real use:
+```bash
+op run --environment $GROK_ENV -- .venv/bin/python sweep.py path/to/repo --vault $VAULT_ENV
+./install_hooks.sh --global && git config --global blindsweep.vault $VAULT_ENV   # every repo
+.venv/bin/python install_agent_guard.py path/to/project     # or --user for all projects
+.venv/bin/python sweep_repos.py                              # naughty list
+```
+
+## Demo (~3 minutes)
 
 ```bash
-demo/run_demo.sh      # press Enter to advance each step
+demo/run_demo.sh      # Enter advances; starts the fake provider itself
 ```
 
-1. **"Here's a normal workshop repo."** It prints the leaked lines: an xAI key and GitHub token in code, a DB password in config, a Stripe key in `.env`, a Slack token in an MCP config. *"And the AWS key someone 'removed' is still in git history."*
-2. **"The app works, because the secrets are hardcoded."**
-3. **Run the elf.** Point at the 🔐 lines: Grok picks names and fixes each leak, but look at what it actually saw: `xai-****`. Then the ♻️ line: it knows history can't be fixed by editing, so it says rotate.
-4. **Show the diff**: literals became env var references.
-5. **App without 1Password → BROKEN.** **App with `op run` → running.** Open the 1Password app and show the `blind-sweep-demo` Environment now holds the 5 secrets.
-6. **Punchline:** *"secrets seen by Grok: 0."* The security agent cleaned up the secrets without ever seeing them.
+1. **The leaky repo**: keys in code, a DB password in config, Stripe in `.env`, Slack in an MCP config, and an AWS key "removed" but still in git history.
+2. **It all works**, including the leaked key at the provider (HTTP 200). *That's the problem.*
+3. **Run the elf.** 🔐 lines: Grok names and fixes each leak from `xai-****` previews. ♻️ lines: every key rotated, including the one in history.
+4. **Proof**: leaked key now **401**. App **BROKEN** without 1Password, **running** with `op run` on brand-new keys nobody has seen.
+5. **Guard humans**: a developer commits a Stripe key, and the commit fixes itself.
+6. **Guard AI agents**: an agent tries `Read .env`, `op run -- printenv` and hardcoding a key: all denied, with the key vaulted and the agent told what to use instead.
+7. **Scale**: the naughty list across every GitHub repo you own.
 
-## Ideas if there's time
-- Risky-permissions check: read `AGENTS.md` / `.cursor/mcp.json` and flag agents with shell + file access to secret-bearing files.
-- Per-agent scoped Environments ("this MCP server only gets SLACK_BOT_TOKEN").
-- `--commit` flag that commits the fix on a branch and opens a PR.
-- Detect more formats (Anthropic, Google, JWTs, connection strings).
+**Punchline:** *"Five secrets moved, six keys rotated, two guards installed, and Grok saw zero secrets."*
+
+## Not done yet / ideas
+- Agent guard is verified with Claude Code's hook format via piped events; Cursor and Grok Build adapters next.
+- Real provider rotation (GitHub fine-grained tokens, AWS IAM, xAI management API).
+- `--open-pr` pushes and opens a PR via `gh`; tested up to the local commit.
+- Per-agent scoped Environments (an MCP server only gets its own token).
