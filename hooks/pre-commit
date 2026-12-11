@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Blind Sweep commit guard. Installed by install_hooks.sh.
+BLIND_SWEEP_HOME="${BLIND_SWEEP_HOME:-__BLIND_SWEEP_HOME__}"
+"$BLIND_SWEEP_HOME/.venv/bin/python" "$BLIND_SWEEP_HOME/guard_commit.py" || exit 1
+# Chain to the repo's own pre-commit hook, so a global install doesn't silently disable it.
+repo_hook="$(git rev-parse --git-dir)/hooks/pre-commit"
+if [ -x "$repo_hook" ] && [ "$repo_hook" != "$0" ]; then exec "$repo_hook" "$@"; fi
