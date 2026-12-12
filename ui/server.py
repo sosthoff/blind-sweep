@@ -122,7 +122,9 @@ def reset(clear_lie=True):
 def run_app():
     plain, _ = sh(["python3", "app.py"], cwd=WORKSHOP, clean=True)
     vaulted, _ = sh(["op", "run", "--environment", STATE["vault"], "--", "python3", "app.py"], cwd=WORKSHOP, clean=True)
-    return {"without": plain, "with": vaulted, "vault": STATE["vault"]}
+    remaining = len([f for f in scanner.scan(WORKSHOP) if not f.commit]) if WORKSHOP.exists() else 0
+    return {"without": plain, "with": vaulted, "vault": STATE["vault"],
+            "remaining": remaining, "provider": provider_status()}
 
 
 def commit_guard():

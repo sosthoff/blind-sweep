@@ -79,12 +79,13 @@ op run --environment $GROK_ENV -- .venv/bin/python ui/server.py --vault $VAULT_E
 open http://127.0.0.1:8800
 ```
 
-A **4-tab live presenter view**, driven by the real agent (no mock data):
+A **3-tab live presenter view**, driven by the real agent (no mock data):
 
-1. **Sweep & Rotate** — Opens straight onto the leaky repo (auto-resets if stale) with an above-the-fold **North Pole Workshop** & **Litmus Receipts** hero row, a live 5-phase sweep progress strip, **Workshop Repo** (masked secrets), **What Grok Sees** (`grok-4.7`), **1Password Environment**, and **North Pole Cloud**. Click **▶ Run the Security Elf** or **↺ Reset Demo** at any time; `0 secrets seen by Grok` stays verified on the wire.
-2. **Proof** — Runs the exact same app without 1Password (`BROKEN`) vs. with `op run` injecting the fresh rotated secrets (`Running on brand-new keys`).
-3. **Guards** — Live human pre-commit auto-heal demo and AI coding-agent `PreToolUse` denial demo.
-4. **Every Repo** — Local naughty-list scan across your GitHub repositories with final summary counters.
+1. **Sweep & Rotate** — Opens onto the fresh workshop (`Ready to Scan`, live wire inspector waiting) with an above-the-fold **North Pole Workshop** & **Litmus Receipts** hero row, a live 5-phase sweep progress strip, **Workshop Repo** (masked secrets), **What Grok Sees** (`grok-4.7`), **1Password Environment**, and **North Pole Cloud**. Clicking **▶ Run the Security Elf** reveals the 6 live leaks (`⚠ WORKSHOP EMERGENCY`), ticks live wire checks while `0 Secrets Seen by Grok` stays locked, moves & rotates every key, and launches the Santa sleigh + `CHRISTMAS SAVED` finale on `6/6` Litmus `Pass`.
+2. **Proof** — Live 5-card run scorecard plus side-by-side execution proving zero secrets remain on disk (bare `python3 app.py` fails), old leaked keys return `401 REVOKED` at North Pole Cloud, and `op run` injects the brand-new rotated keys at runtime.
+3. **Guards** — One-click test of both future-leak defenses side-by-side: real human `pre-commit` auto-heal on the left and real AI coding-agent `PreToolUse` denials on the right.
+
+*(For multi-repo GitHub scanning from the CLI once `gh auth login` is configured, run `.venv/bin/python sweep_repos.py`.)*
 
 ### Demoing the Lying Provider + Litmus Receipts
 

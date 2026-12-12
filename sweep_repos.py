@@ -40,7 +40,15 @@ def checkout(name_with_owner):
 def report(owner, limit, max_mb):
     args = ["gh", "repo", "list", *([owner] if owner else []), "--limit", str(limit),
             "--json", "nameWithOwner,isPrivate,isArchived,diskUsage,isFork"]
-    repos = [r for r in json.loads(sh(*args)) if not r["isArchived"] and not r["isFork"]]
+    try:
+        raw = sh(*args)
+    except FileNotFoundError:
+        sys.exit("GitHub CLI (gh) is not installed. Install gh and run 'gh auth login' to scan GitHub repos.")
+    except subprocess.CalledProcessError as e:
+        detail = (e.stderr or e.stdout or "").strip()
+        hint = "Run 'gh auth login' first, then re-run sweep_repos.py."
+        sys.exit(f"GitHub CLI (gh) failed (exit {e.returncode}). {hint}" + (f"\n{detail}" if detail else ""))
+    repos = [r for r in json.loads(raw) if not r["isArchived"] and not r["isFork"]]
     print(f"🎅 Checking {len(repos)} repo(s) for leaked secrets...\n")
     rows = []
     for r in repos:

@@ -218,7 +218,7 @@ vm.runInContext(script.slice(0, bootIdx), sandbox);
 
 const el = id => sandbox.document.getElementById(id);
 
-// 1. Emergency alert must NOT fire before scan starts (prog === null)
+// 1. Pre-scan workshop starts calm (ready state, no flames, no emergency pulse, neutral wire meter)
 sandbox.seedStations([
   { id: "F1", kind: "Slack bot token", status: 200 },
   { id: "F2", kind: "Stripe secret key", status: 200 },
@@ -229,12 +229,32 @@ sandbox.seedStations([
 ]);
 assert(!el("workshopHero").classList.contains("emergency"), "pre-scan workshop has no emergency pulse");
 assert(el("emergBadge").classList.contains("hidden"), "pre-scan emergency badge is hidden");
-assert.strictEqual(el("shopStatus").textContent, "6 Toys at Risk", "pre-scan status capitalized");
+assert.strictEqual(el("shopStatus").textContent, "Ready to Scan", "pre-scan status says Ready to Scan");
+assert(!el("benches").innerHTML.includes('class="boom"'), "pre-scan toys are not burning yet");
+assert(!el("meter").classList.contains("verified"), "pre-scan wire meter is neutral until run starts");
 
-// 2. Emergency alert fires once scan starts (prog !== null) with burning toys
-vm.runInContext('prog = { phase: "fix", total: 6, inTree: 6, fixed: 1, rotated: 0 }; renderShop();', sandbox);
+// 2. Once scan discovers findings (state=leak + prog!=null), toys burn & emergency alert fires
+vm.runInContext('prog = { phase: "read", total: 6, inTree: 6, fixed: 0, rotated: 0 }; stations.forEach(s => { s.state = "leak"; }); renderShop();', sandbox);
 assert(el("workshopHero").classList.contains("emergency"), "active scan shows emergency pulse");
 assert(!el("emergBadge").classList.contains("hidden"), "active scan shows emergency badge");
+assert.strictEqual(el("shopStatus").textContent, "6 Toys at Risk", "discovered leaks show 6 Toys at Risk");
+assert(el("benches").innerHTML.includes('class="boom"'), "discovered leaks ignite toys");
+
+// 2b. Live wire inspector ticks on inspected outbound requests
+sandbox.setLeaks(0, { reset: true });
+assert.strictEqual(el("wireSub").textContent, "Waiting for run", "reset wire meter waits for run");
+sandbox.setLeaks(0, { inspected: true });
+assert(el("meter").classList.contains("verified"), "inspected clean request lights meter verified");
+assert.strictEqual(el("wireSub").textContent, "1 wire check ✓", "wire meter increments live checks");
+sandbox.setLeaks(0, { inspected: true });
+assert.strictEqual(el("wireSub").textContent, "2 wire checks ✓", "wire meter pluralizes live checks");
+sandbox.setLeaks(0, { done: true });
+assert.strictEqual(el("wireSub").textContent, "Verified · 2 wire checks ✓", "done wire meter shows verified total");
+
+// 2c. 3-tab structure (Sweep & Rotate, Proof, Guards) + Proof check parser
+assert.strictEqual(vm.runInContext("STEPS.map(s => s.key).join(',')", sandbox), "sweep,proof,guard", "3 crisp tabs");
+const parsed = sandbox.parseAppChecks("  grok      MISSING\n  github    ok\n  database  MISSING\n");
+assert(parsed.includes("Grok API Key: MISSING") && parsed.includes("GitHub Token: OK"), "Proof parses check chips");
 
 // 3. Emergency alert stays on with misjudged even when prog is null
 vm.runInContext('prog = null; stations[0].state = "misjudged"; renderShop();', sandbox);
