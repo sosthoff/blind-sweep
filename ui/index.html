@@ -1033,7 +1033,7 @@ async function refreshVault() {
     ? `<div class="row"><span>🔒</span><div class="grow"><div class="name">${esc(name)}</div><div class="sub">Written this run</div></div><span class="pill green">New</span></div>`
     : `<div class="row old"><span>🔒</span><div class="grow"><div class="name">${esc(name)}</div><div class="sub">From an earlier run</div></div><span class="pill blue">••••••</span></div>`).join("")
     : '<div class="empty">Secrets the elf moves land here, concealed.</div>';
-  $("vaultCount").textContent = touched.size ? `${touched.size} Written This Run` : `${names.length} From Earlier Runs`;
+  $("vaultCount").textContent = touched.size ? `${touched.size} Written This Run` : names.length ? `${names.length} From Earlier Runs` : "0 Secrets";
 }
 
 /* ---------- grok feed ---------- */
