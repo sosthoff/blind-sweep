@@ -12,10 +12,10 @@
     --gold: #ffcc66; --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; }
+  html, body { margin: 0; height: 100%; }
   body { background: radial-gradient(1200px 600px at 80% -10%, #1b2a55 0%, var(--bg) 60%); color: var(--text);
          font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column;
-         min-height: 100vh; overflow-x: hidden; overflow-y: auto; }
+         height: 100vh; overflow: hidden; }
   #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
   header, nav, main, footer { position: relative; z-index: 1; }
 
@@ -131,7 +131,8 @@
   .stat .t { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .07em; margin-top: 6px; }
   .stat.hero { background: var(--green-bg); border-color: rgba(61,220,151,.4); } .stat.hero .v { color: var(--green); }
 
-  .sweep-layout { grid-template-columns: 1fr; grid-template-rows: minmax(210px, 240px) minmax(300px, 1fr) minmax(112px, 134px); }
+  .sweep-layout { grid-template-columns: 1fr; grid-template-rows: minmax(176px, 206px) minmax(0, 1fr); }
+  .hero-row { display: grid; grid-template-columns: minmax(480px, 1.85fr) minmax(270px, 1fr); gap: 14px; min-height: 0; }
   #stageCols { height: 100%; min-height: 0; }
   .workshop-hero { border-color: #293860; box-shadow: 0 8px 28px rgba(0,0,0,.28); }
   .workshop-hero > h2 .shop-legend { display: inline-flex; align-items: center; gap: 12px; margin-left: 8px;
@@ -141,12 +142,10 @@
   .workshop-hero > h2 .ldot.pass { background: #ffcc66; box-shadow: 0 0 6px #ffb703; }
   .workshop-hero > h2 .ldot.fail { background: #ff4455; box-shadow: 0 0 6px #ff4455; }
   .workshop-hero > h2 .ldot.unlit { background: #334160; border: 1px solid #6b7c9e; }
-  .litmus-strip .body { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 10px 14px; }
-  .litmus-strip .receipt { flex: 0 0 215px; margin-bottom: 0; display: flex; flex-direction: column; justify-content: center; }
-  .litmus-strip .empty { align-self: center; }
-  .litmus-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 16px;
-                 border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
-  .receipt { padding: 8px 10px; border-radius: 9px; background: var(--panel2); margin-bottom: 7px; cursor: pointer;
+  .litmus-panel .body { padding: 8px 12px; }
+  .litmus-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 14px;
+                 border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; }
+  .receipt { padding: 7px 10px; border-radius: 9px; background: var(--panel2); margin-bottom: 6px; cursor: pointer;
              border: 1px solid transparent; transition: border-color .15s; }
   .receipt:hover { border-color: #364770; }
   .receipt.on { outline: 1px solid var(--gold); border-color: var(--gold); }
@@ -173,7 +172,7 @@
   .station.on .toy { filter: drop-shadow(0 0 5px var(--gold)); }
   .station.on .tag-bg { stroke: var(--gold); stroke-width: 1.4; }
   .station .mis-badge { fill: #ffe4e8; font: 800 7.5px system-ui, sans-serif; text-anchor: middle; letter-spacing: .03em; }
-  #crew { transform: translate(var(--px, 3%), var(--py, 22%)); transform-box: view-box; transform-origin: 0 0;
+  #crew { transform: translate(var(--px, 3%), var(--py, 38%)); transform-box: view-box; transform-origin: 0 0;
           transition: transform .5s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
   #crew .elf { transform-box: fill-box; transform-origin: 50% 100%; }
   #crew:not(.idle) .elf { animation: hop .24s ease-in-out infinite alternate; }
@@ -246,6 +245,7 @@
 
   <!-- Tab 1: Sweep & Rotate -->
   <section class="stage sweep-layout" id="stageMain">
+    <div class="hero-row">
     <div class="panel workshop-hero">
       <h2>
         <svg class="h2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -327,28 +327,7 @@
             <path d="M647 57 Q660 53 670 56 Q682 53 693 57 Z" fill="#cde7ff" opacity=".4"/>
           </g>
 
-          <!-- wide conveyor belt -->
-          <rect x="34" y="135" width="8" height="15" rx="2" fill="#1f2840"/>
-          <rect x="240" y="135" width="8" height="15" rx="2" fill="#1f2840"/>
-          <rect x="466" y="135" width="8" height="15" rx="2" fill="#1f2840"/>
-          <rect x="672" y="135" width="8" height="15" rx="2" fill="#1f2840"/>
-          <rect x="24" y="122" width="672" height="14" rx="7" fill="url(#beltGrad)" stroke="#4c5d82" stroke-width="1.1"/>
-          <g fill="#687aa3" opacity=".85">
-            <rect x="46" y="127" width="18" height="4" rx="1.6"/><rect x="86" y="127" width="18" height="4" rx="1.6"/>
-            <rect x="126" y="127" width="18" height="4" rx="1.6"/><rect x="166" y="127" width="18" height="4" rx="1.6"/>
-            <rect x="206" y="127" width="18" height="4" rx="1.6"/><rect x="246" y="127" width="18" height="4" rx="1.6"/>
-            <rect x="286" y="127" width="18" height="4" rx="1.6"/><rect x="326" y="127" width="18" height="4" rx="1.6"/>
-            <rect x="366" y="127" width="18" height="4" rx="1.6"/><rect x="406" y="127" width="18" height="4" rx="1.6"/>
-            <rect x="446" y="127" width="18" height="4" rx="1.6"/><rect x="486" y="127" width="18" height="4" rx="1.6"/>
-            <rect x="526" y="127" width="18" height="4" rx="1.6"/><rect x="566" y="127" width="18" height="4" rx="1.6"/>
-            <rect x="606" y="127" width="18" height="4" rx="1.6"/><rect x="646" y="127" width="18" height="4" rx="1.6"/>
-          </g>
-          <circle cx="32" cy="129" r="4.5" fill="#9aa9cc" stroke="#222b42" stroke-width="1"/>
-          <circle cx="688" cy="129" r="4.5" fill="#9aa9cc" stroke="#222b42" stroke-width="1"/>
-
-          <text id="shopWait" x="360" y="88" fill="#8d98b5" font-size="14" text-anchor="middle">Workshop is quiet</text>
-
-          <!-- Security Elves crew -->
+          <!-- Security Elves crew grounded behind the conveyor belt -->
           <g id="crew" class="idle">
             <g transform="scale(1.18)">
               <g class="elf">
@@ -390,6 +369,27 @@
               </g>
             </g>
           </g>
+
+          <!-- wide conveyor belt -->
+          <rect x="34" y="135" width="8" height="15" rx="2" fill="#1f2840"/>
+          <rect x="240" y="135" width="8" height="15" rx="2" fill="#1f2840"/>
+          <rect x="466" y="135" width="8" height="15" rx="2" fill="#1f2840"/>
+          <rect x="672" y="135" width="8" height="15" rx="2" fill="#1f2840"/>
+          <rect x="24" y="122" width="672" height="14" rx="7" fill="url(#beltGrad)" stroke="#4c5d82" stroke-width="1.1"/>
+          <g fill="#687aa3" opacity=".85">
+            <rect x="46" y="127" width="18" height="4" rx="1.6"/><rect x="86" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="126" y="127" width="18" height="4" rx="1.6"/><rect x="166" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="206" y="127" width="18" height="4" rx="1.6"/><rect x="246" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="286" y="127" width="18" height="4" rx="1.6"/><rect x="326" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="366" y="127" width="18" height="4" rx="1.6"/><rect x="406" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="446" y="127" width="18" height="4" rx="1.6"/><rect x="486" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="526" y="127" width="18" height="4" rx="1.6"/><rect x="566" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="606" y="127" width="18" height="4" rx="1.6"/><rect x="646" y="127" width="18" height="4" rx="1.6"/>
+          </g>
+          <circle cx="32" cy="129" r="4.5" fill="#9aa9cc" stroke="#222b42" stroke-width="1"/>
+          <circle cx="688" cy="129" r="4.5" fill="#9aa9cc" stroke="#222b42" stroke-width="1"/>
+
+          <text id="shopWait" x="360" y="88" fill="#8d98b5" font-size="14" text-anchor="middle">Workshop is quiet</text>
 
           <!-- toy stations on conveyor -->
           <g id="benches"></g>
@@ -445,6 +445,23 @@
       </div>
     </div>
 
+    <div class="panel litmus-panel">
+      <h2>
+        <svg class="h2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="m9 14 2 2 4-4"/>
+        </svg>
+        Litmus receipts <button class="ghost" id="replay" type="button">Replay</button>
+      </h2>
+      <div class="body" id="receipts"><div class="empty">No receipts yet. Each tool call gets an independent oracle.</div></div>
+      <div class="litmus-foot">
+        <span id="claimsFoot">Claims vs receipts: —</span>
+        <span id="wireFoot">Verified on the wire: 0 secrets</span>
+      </div>
+    </div>
+    </div>
+
     <div class="stage grid3" id="stageCols">
       <div class="panel">
         <h2>
@@ -487,22 +504,6 @@
           </h2>
           <div class="body" id="provider"></div>
         </div>
-      </div>
-    </div>
-
-    <div class="panel litmus-strip">
-      <h2>
-        <svg class="h2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
-          <rect x="9" y="3" width="6" height="4" rx="1"/>
-          <path d="m9 14 2 2 4-4"/>
-        </svg>
-        Litmus receipts <button class="ghost" id="replay" type="button">Replay</button>
-      </h2>
-      <div class="body" id="receipts"><div class="empty">No receipts yet. Each tool call gets an independent oracle.</div></div>
-      <div class="litmus-foot">
-        <span id="claimsFoot">Claims vs receipts: —</span>
-        <span id="wireFoot">Verified on the wire: 0 secrets</span>
       </div>
     </div>
   </section>
@@ -790,7 +791,7 @@ function renderShop() {
       const cx = startX + i * slot + slot / 2;
       const elfX = Math.max(12, cx - 54);
       crew.style.setProperty("--px", (elfX / 920 * 100).toFixed(2) + "%");
-      crew.style.setProperty("--py", "22%");
+      crew.style.setProperty("--py", "38%");
     }
     crew.classList.toggle("recoil", mis);
     document.querySelectorAll("#crew .tool.wrench").forEach(el => { el.style.display = elfMode === "lock" ? "none" : ""; });
