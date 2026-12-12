@@ -1227,7 +1227,10 @@ function renderShop() {
   const status = $("shopStatus");
   if (status) {
     if (!n) { status.textContent = "Idle"; status.className = "pill gray"; }
-    else if (allReady) { status.textContent = "Ready to Scan"; status.className = "pill gray"; }
+    else if (allReady) {
+      status.textContent = prog ? "Scanning…" : "Ready to Scan";
+      status.className = "pill " + (prog ? "blue" : "gray");
+    }
     else if (bad) { status.textContent = `⚠ ${bad} Misjudged · Provider Lied`; status.className = "pill red"; }
     else if (passed === n) { status.textContent = `${passed}/${n} Toys Secured`; status.className = "pill green"; }
     else if (working || passed > 0) { status.textContent = `Securing ${passed}/${n}…`; status.className = "pill blue"; }
@@ -1368,25 +1371,36 @@ function runSweep() {
       renderProvider(snap.provider || []);
       feed("↺ Workshop was already swept — auto-reset a fresh leaky demo.", "warn");
     });
+    let pendingFindings = null;
+    function revealFindings() {
+      if (!pendingFindings) return;
+      const list = pendingFindings;
+      pendingFindings = null;
+      stations.forEach(s => { if (s.state === "ready") s.state = "leak"; });
+      renderShop();
+      renderTree();
+      feed(`<b>${list.length} findings</b> <span class="k">(this is all Grok gets)</span>`, "warn");
+      list.forEach(f => feed(`<div class="finding"><span class="k">${f.id}</span><span>${esc(f.kind)}</span>
+        <span class="k">at</span><span>${esc(f.file)}${f.line ? ":" + f.line : ""}${f.only_in_git_history ? ' <span class="red">(' + esc(f.only_in_git_history) + ")</span>" : ""}</span>
+        <span class="k">value</span><span class="red">${esc(f.preview)}</span></div>`));
+    }
     es.addEventListener("start", e => {
       if (!live()) return;
       const { findings } = JSON.parse(e.data);
       prog = { phase: "read", total: findings.length, inTree: findings.filter(f => !f.only_in_git_history).length, fixed: 0, rotated: 0 };
       renderProgress();
       findingsById = {};
-      stations = findings.map(f => { findingsById[f.id] = f; return { id: f.id, file: f.file, kind: f.kind, state: "leak", receipt: -1 }; });
+      stations = findings.map(f => { findingsById[f.id] = f; return { id: f.id, file: f.file, kind: f.kind, state: "ready", receipt: -1 }; });
+      pendingFindings = findings;
       renderShop();
       renderTree();
-      feed(`<b>${findings.length} findings</b> <span class="k">(this is all Grok gets)</span>`, "warn");
-      findings.forEach(f => feed(`<div class="finding"><span class="k">${f.id}</span><span>${esc(f.kind)}</span>
-        <span class="k">at</span><span>${esc(f.file)}${f.line ? ":" + f.line : ""}${f.only_in_git_history ? ' <span class="red">(' + esc(f.only_in_git_history) + ")</span>" : ""}</span>
-        <span class="k">value</span><span class="red">${esc(f.preview)}</span></div>`));
     });
     es.addEventListener("thinking", thinking);
     es.addEventListener("grok_says", e => feed(esc(JSON.parse(e.data).text), "say"));
     es.addEventListener("tool_call", e => {
       if (!live()) return;
       const d = JSON.parse(e.data);
+      if (d.name === "list_findings" || pendingFindings) revealFindings();
       const id = d.args && d.args.finding_id;
       if (id) focusStation(id, d.name === "rotate_secret" ? "lock" : "wrench", d.name === "fix_finding" || d.name === "rotate_secret");
       const phase = { fix_finding: "fix", rotate_secret: "rotate", flag_for_rotation: "rotate", rescan: "rescan" }[d.name];

@@ -233,8 +233,15 @@ assert.strictEqual(el("shopStatus").textContent, "Ready to Scan", "pre-scan stat
 assert(!el("benches").innerHTML.includes('class="boom"'), "pre-scan toys are not burning yet");
 assert(!el("meter").classList.contains("verified"), "pre-scan wire meter is neutral until run starts");
 
-// 2. Once scan discovers findings (state=leak + prog!=null), toys burn & emergency alert fires
-vm.runInContext('prog = { phase: "read", total: 6, inTree: 6, fixed: 0, rotated: 0 }; stations.forEach(s => { s.state = "leak"; }); renderShop();', sandbox);
+// 1b. Clicking Run starts scanning: still calm (no fire, no emergency) until Grok calls list_findings
+vm.runInContext('prog = { phase: "read", total: 6, inTree: 6, fixed: 0, rotated: 0 }; renderShop();', sandbox);
+assert(!el("workshopHero").classList.contains("emergency"), "scanning phase before findings has no emergency pulse");
+assert(el("emergBadge").classList.contains("hidden"), "scanning phase before findings hides emergency badge");
+assert.strictEqual(el("shopStatus").textContent, "Scanning…", "scanning phase shows Scanning…");
+assert(!el("benches").innerHTML.includes('class="boom"'), "scanning phase toys are not burning yet");
+
+// 2. Once Grok calls list_findings (state=leak + prog!=null), toys burn & emergency alert fires
+vm.runInContext('stations.forEach(s => { s.state = "leak"; }); renderShop();', sandbox);
 assert(el("workshopHero").classList.contains("emergency"), "active scan shows emergency pulse");
 assert(!el("emergBadge").classList.contains("hidden"), "active scan shows emergency badge");
 assert.strictEqual(el("shopStatus").textContent, "6 Toys at Risk", "discovered leaks show 6 Toys at Risk");
