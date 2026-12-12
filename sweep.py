@@ -80,6 +80,14 @@ C = {"dim": "\033[2m", "red": "\033[31m", "green": "\033[32m", "yellow": "\033[3
     ["dim", "red", "green", "yellow", "bold", "off"], "")
 
 
+LISTENERS = []  # callables(kind, data) for the live dashboard
+
+
+def emit(_event, **data):
+    for listener in LISTENERS:
+        listener(_event, data)
+
+
 def say(color, text):
     print(f"{C[color]}{text}{C['off']}")
 
@@ -122,16 +130,20 @@ class Sweep:
             return {"error": "This one only lives in git history. Use flag_for_rotation."}
         if not fixer.NAME_RX.match(env_var_name):
             return {"error": "env_var_name must be UPPER_SNAKE_CASE"}
+        if any(done is f for done, _ in self.fixed):
+            return {"ok": True, "note": "already fixed earlier"}
         say("yellow", f"  🔐 {f.id} {f.kind} in {f.path} → 1Password as {env_var_name}")
         stored = self.vault.put(env_var_name, f.value, f.fingerprint)
         edited = fixer.rewrite(self.root, f, env_var_name)
         self.fixed.append((f, env_var_name))
+        emit("fixed", id=f.id, kind=f.kind, file=f.path, name=env_var_name)
         return {"ok": True, "vault": stored, "code": edited}
 
     def flag_for_rotation(self, finding_id, reason):
         f = self.findings[finding_id]
         say("red", f"  ♻️  {f.id} {f.kind} must be rotated: {reason}")
         self.rotate.append((f, reason))
+        emit("flagged", id=f.id, kind=f.kind, reason=reason)
         return {"ok": True}
 
     def rotate_secret(self, finding_id, env_var_name):
@@ -152,11 +164,13 @@ class Sweep:
         self.vault.put(env_var_name, new, scanner.hashlib.sha256(new.encode()).hexdigest()[:10])
         say("green", f"  ♻️  {f.id} {f.kind} rotated: old key revoked, new key → 1Password as {env_var_name}")
         self.rotated.append((f, env_var_name))
+        emit("rotated", id=f.id, kind=f.kind, name=env_var_name)
         return {"ok": True, "old_key": "revoked at provider", "new_key": f"stored in 1Password as {env_var_name}"}
 
     def rescan(self):
         left = [f for f in scanner.scan(self.root) if not f.commit]
         say("dim", f"  🔎 rescan: {len(left)} secret(s) left in the working tree")
+        emit("rescan", remaining=len(left))
         return {"remaining_in_working_tree": [f.public() for f in left]}
 
 
@@ -168,6 +182,7 @@ def run_sweep(repo, vault_env, dry_run=False):
     sweep = Sweep(repo, fixer.Vault(vault_env, dry_run))
     say("bold", f"🧝 Security Elf sweeping {repo}: {len(sweep.findings)} leaked secret(s) found")
     report = ""
+    emit("start", findings=[f.public() for f in sweep.findings.values()])
     if not sweep.findings:
         return sweep, "No leaked secrets found."
 
@@ -177,14 +192,19 @@ def run_sweep(repo, vault_env, dry_run=False):
     sweep.outbound += [m["content"] for m in messages]
 
     for _ in range(MAX_TURNS):
+        emit("thinking")
         msg = client.chat.completions.create(model=MODEL, messages=messages, tools=TOOLS).choices[0].message
         if not msg.tool_calls:
             report = sweep.redact(msg.content or "")
             print("\n" + report)
+            emit("report_text", text=report)
             break
         messages.append(msg.model_dump(exclude_none=True))
+        if msg.content:
+            emit("grok_says", text=sweep.redact(msg.content))
         for call in msg.tool_calls:
             args_ = json.loads(call.function.arguments or "{}")
+            emit("tool_call", name=call.function.name, args=args_)
             try:
                 result = getattr(sweep, call.function.name)(**args_)
             except Exception as e:
@@ -192,6 +212,7 @@ def run_sweep(repo, vault_env, dry_run=False):
             content = sweep.redact(json.dumps(result))
             sweep.outbound.append(content)
             messages.append({"role": "tool", "tool_call_id": call.id, "content": content})
+            emit("tool_result", name=call.function.name, result=json.loads(content), leaks=sweep.leaks())
     else:
         say("red", "The elf ran out of steps.")
 
@@ -202,6 +223,8 @@ def run_sweep(repo, vault_env, dry_run=False):
     say("red" if sweep.rotate else "green", f"  must rotate:        {len(sweep.rotate)}")
     say("red" if left else "green", f"  left in files:      {len(left)}")
     say("green" if sweep.leaks() == 0 else "red", f"  secrets seen by Grok: {sweep.leaks()}")
+    emit("done", moved=len(sweep.fixed), rotated=len(sweep.rotated), flagged=len(sweep.rotate),
+         left=len(left), leaks=sweep.leaks())
     return sweep, report
 
 

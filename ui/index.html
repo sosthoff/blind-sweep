@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blind Sweep · Santa's Security Elf</title>
+<style>
+  :root {
+    --bg: #0b1020; --panel: #121a30; --panel2: #18223d; --line: #26324f;
+    --text: #e8ecf6; --muted: #8d98b5; --red: #ff5d6c; --red-bg: rgba(255,93,108,.14);
+    --green: #3ddc97; --green-bg: rgba(61,220,151,.14); --blue: #3b8cff; --blue-bg: rgba(59,140,255,.15);
+    --gold: #ffcc66; --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { background: radial-gradient(1200px 600px at 80% -10%, #1b2a55 0%, var(--bg) 60%); color: var(--text);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  header, nav, main, footer { position: relative; z-index: 1; }
+
+  header { display: flex; align-items: center; gap: 18px; padding: 16px 28px 10px; }
+  .logo { font-size: 34px; }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
+  .tag { color: var(--muted); font-size: 14px; }
+  .spacer { flex: 1; }
+  .meter { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-radius: 14px;
+           background: var(--green-bg); border: 1px solid rgba(61,220,151,.35); }
+  .meter .n { font: 700 34px/1 var(--mono); color: var(--green); min-width: 26px; text-align: center; }
+  .meter .l { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--green); line-height: 1.25; }
+  .meter.bad { background: var(--red-bg); border-color: var(--red); } .meter.bad .n, .meter.bad .l { color: var(--red); }
+
+  nav { display: flex; gap: 8px; padding: 6px 28px 14px; align-items: center; }
+  .step { border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 999px;
+          padding: 7px 14px; font-size: 14px; cursor: pointer; display: flex; gap: 8px; align-items: center; }
+  .step b { background: var(--line); color: var(--text); border-radius: 50%; width: 22px; height: 22px;
+            display: inline-grid; place-items: center; font-size: 12px; }
+  .step.on { color: var(--text); border-color: var(--blue); background: var(--blue-bg); }
+  .step.on b { background: var(--blue); }
+  .step.done b { background: var(--green); color: #062; }
+  nav .hint { color: var(--muted); font-size: 12px; margin-left: auto; }
+
+  main { flex: 1; min-height: 0; padding: 0 28px; display: flex; flex-direction: column; gap: 14px; }
+  .callout { display: flex; align-items: center; gap: 16px; background: var(--panel); border: 1px solid var(--line);
+             border-radius: 14px; padding: 12px 18px; }
+  .callout .say { flex: 1; font-size: 17px; }
+  .callout .say small { display: block; color: var(--muted); font-size: 13px; }
+  button.go { background: var(--blue); color: white; border: 0; border-radius: 10px; padding: 11px 18px;
+              font: 600 15px system-ui; cursor: pointer; white-space: nowrap; }
+  button.go:disabled { opacity: .5; cursor: progress; }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 10px;
+                 padding: 10px 14px; cursor: pointer; font: 14px system-ui; }
+
+  .stage { flex: 1; min-height: 0; display: grid; gap: 14px; }
+  .grid3 { grid-template-columns: 1.25fr 1fr 0.95fr; }
+  .grid2 { grid-template-columns: 1fr 1fr; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; display: flex;
+           flex-direction: column; min-height: 0; overflow: hidden; }
+  .panel > h2 { margin: 0; padding: 11px 16px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em;
+                color: var(--muted); border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  .panel > h2 .pill { margin-left: auto; text-transform: none; letter-spacing: 0; }
+  .body { padding: 12px 14px; overflow: auto; flex: 1; min-height: 0; }
+  .hidden { display: none !important; }
+
+  /* repo */
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0; }
+  .tab { font: 12.5px var(--mono); padding: 4px 9px; border-radius: 7px; background: var(--panel2); color: var(--muted);
+         cursor: pointer; border: 1px solid transparent; }
+  .tab.on { color: var(--text); border-color: var(--line); }
+  .tab .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; background: var(--green); }
+  .tab .dot.leak { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .tab.gone { text-decoration: line-through; opacity: .6; }
+  pre.code { margin: 0; font: 13.5px/1.6 var(--mono); white-space: pre-wrap; word-break: break-all; }
+  .ln { color: #4b5878; user-select: none; display: inline-block; width: 2.4em; }
+  .chip { padding: 1px 6px; border-radius: 6px; font-weight: 600; }
+  .chip.secret { background: var(--red-bg); color: var(--red); outline: 1px solid rgba(255,93,108,.5); }
+  .chip.safe { background: var(--green-bg); color: var(--green); outline: 1px solid rgba(61,220,151,.45); }
+  .history.ok { background: var(--green-bg); color: #b9f5da; border-color: rgba(61,220,151,.5); }
+  .history { margin: 0 14px 12px; padding: 9px 12px; border-radius: 10px; background: var(--red-bg); color: #ffc2c8;
+             font-size: 13px; border: 1px dashed rgba(255,93,108,.5); }
+
+  /* grok feed */
+  .feed { display: flex; flex-direction: column; gap: 8px; }
+  .ev { font: 13px/1.45 var(--mono); padding: 8px 10px; border-radius: 9px; background: var(--panel2);
+        border-left: 3px solid var(--line); animation: pop .25s ease-out; }
+  .ev.call { border-left-color: var(--blue); } .ev.call .fn { color: #9cc3ff; }
+  .ev.ok { border-left-color: var(--green); } .ev.warn { border-left-color: var(--gold); }
+  .ev.say { font-family: system-ui; font-size: 14px; border-left-color: #b48cff; white-space: pre-wrap; }
+  .ev .k { color: var(--muted); }
+  .ev .red { color: var(--red); } .ev .grn { color: var(--green); }
+  .thinking { color: var(--muted); font: 13px var(--mono); padding: 4px 2px; }
+  .thinking::after { content: "…"; animation: dots 1s steps(3) infinite; display: inline-block; width: 1em; overflow: hidden; vertical-align: bottom; }
+  .finding { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+
+  /* vault + provider */
+  .row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; background: var(--panel2);
+         margin-bottom: 7px; font-size: 14px; animation: pop .3s ease-out; }
+  .row .name { font: 600 13px var(--mono); }
+  .row .sub { color: var(--muted); font-size: 12px; }
+  .row .grow { flex: 1; min-width: 0; }
+  .pill { font: 700 11px var(--mono); padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+  .pill.red { background: var(--red-bg); color: var(--red); } .pill.green { background: var(--green-bg); color: var(--green); }
+  .pill.blue { background: var(--blue-bg); color: #9cc3ff; } .pill.gray { background: var(--panel2); color: var(--muted); }
+  .empty { color: var(--muted); font-size: 13px; padding: 6px 2px; }
+  .op { color: #9cc3ff; }
+  .split { display: grid; grid-template-rows: 1fr 1fr; gap: 14px; min-height: 0; }
+
+  /* terminals */
+  .term { background: #070b16; border-radius: 10px; padding: 14px 16px; font: 14px/1.55 var(--mono);
+          white-space: pre-wrap; color: #cfd6ea; border: 1px solid var(--line); overflow: auto; }
+  .big { font-size: 26px; font-weight: 700; margin: 6px 0 12px; }
+  .big.red { color: var(--red); } .big.green { color: var(--green); }
+  .attempt { padding: 12px 14px; border-radius: 12px; background: var(--panel2); margin-bottom: 10px; animation: pop .3s ease-out; }
+  .attempt .what { font: 600 14px var(--mono); display: flex; gap: 10px; align-items: center; }
+  .attempt .why { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
+
+  /* finale */
+  .finale { display: flex; gap: 14px; }
+  .stat { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; }
+  .stat .v { font: 800 38px/1 var(--mono); }
+  .stat .t { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .07em; margin-top: 6px; }
+  .stat.hero { background: var(--green-bg); border-color: rgba(61,220,151,.4); } .stat.hero .v { color: var(--green); }
+
+  footer { padding: 10px 28px 14px; color: var(--muted); font-size: 12px; display: flex; gap: 16px; }
+  @keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes dots { from { width: 0; } to { width: 1em; } }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<header>
+  <div class="logo">🧝</div>
+  <div>
+    <h1>Blind Sweep</h1>
+    <div class="tag">Santa's Security Elf: security agents that handle your secrets without ever seeing them</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="meter" id="meter"><div class="n" id="leaks">0</div><div class="l">secrets<br>seen by Grok</div></div>
+</header>
+
+<nav id="nav"></nav>
+
+<main>
+  <div class="callout">
+    <div class="say" id="say"></div>
+    <button class="ghost" id="resetBtn" title="Fresh leaky repo with new fake secrets">↺ Reset demo</button>
+    <button class="go" id="go"></button>
+  </div>
+
+  <!-- Steps 1-2: repo / grok / vault -->
+  <section class="stage grid3" id="stageMain">
+    <div class="panel">
+      <h2>📁 Workshop repo <span class="pill red" id="leakCount"></span></h2>
+      <div class="tabs" id="tabs"></div>
+      <div class="body"><pre class="code" id="code"></pre></div>
+      <div id="history"></div>
+    </div>
+    <div class="panel">
+      <h2>🤖 What Grok sees <span class="pill blue" id="model"></span></h2>
+      <div class="body"><div class="feed" id="feed"></div></div>
+    </div>
+    <div class="split">
+      <div class="panel">
+        <h2><span class="op">◉</span> 1Password Environment <span class="pill gray" id="vaultCount">0 secrets</span></h2>
+        <div class="body" id="vault"><div class="empty">Secrets the elf moves land here, concealed.</div></div>
+      </div>
+      <div class="panel">
+        <h2>🎄 North Pole Cloud · leaked keys</h2>
+        <div class="body" id="provider"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 3: proof -->
+  <section class="stage grid2 hidden" id="stageProof">
+    <div class="panel"><h2>Without 1Password</h2><div class="body"><div class="big" id="withoutBig">—</div><div class="term" id="without">Press “Run the app”.</div></div></div>
+    <div class="panel"><h2><span class="op">◉</span> With <code>op run</code></h2><div class="body"><div class="big" id="withBig">—</div><div class="term" id="with"></div></div></div>
+  </section>
+
+  <!-- Step 4: guards -->
+  <section class="stage grid2 hidden" id="stageGuard">
+    <div class="panel"><h2>👩‍💻 Commit guard · humans</h2><div class="body" id="commit"><div class="empty">A developer is about to commit a Stripe key…</div></div></div>
+    <div class="panel"><h2>🤖 Agent guard · AI coding agents</h2><div class="body" id="agent"><div class="empty">A coding agent is about to go looking for secrets…</div></div></div>
+  </section>
+
+  <!-- Step 5: scale -->
+  <section class="stage hidden" id="stageScale" style="grid-template-rows: auto 1fr;">
+    <div class="finale" id="finale"></div>
+    <div class="panel"><h2>📜 Naughty list · every repo you own</h2><div class="body"><div class="term" id="repos">Press “Scan my GitHub”.</div></div></div>
+  </section>
+</main>
+
+<footer><span>1Password × Grok · Santa's Agenthon 2026</span><span class="spacer"></span><span>← → to move between steps</span></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const api = async (path, opts = {}) => (await fetch(path, opts)).json();
+const post = path => api(path, { method: "POST" });
+
+const STEPS = [
+  { key: "leak", title: "The leak", say: "A normal repo: keys in code, a password in config, a <code>.env</code>, a token in an MCP config, and an AWS key “removed” but still in git history.<small>Every red key is live at its provider right now.</small>", btn: "Next: the elf →" },
+  { key: "sweep", title: "Sweep & rotate", say: "Grok fixes every leak from <b>redacted findings only</b>. Values go straight into 1Password, and every key gets rotated at the provider.<small>Watch the middle column: that is everything Grok ever sees.</small>", btn: "▶ Run the Security Elf" },
+  { key: "proof", title: "Proof", say: "The leaked keys are dead. Does the app still work?<small>Same code, two runs: with and without 1Password.</small>", btn: "▶ Run the app" },
+  { key: "guard", title: "Guards", say: "Stop the next leak, from humans <b>and</b> from AI agents.<small>A pre-commit hook that heals commits, and a hook that keeps coding agents away from secrets.</small>", btn: "▶ Developer commits a key" },
+  { key: "scale", title: "Every repo", say: "One more thing: every repo you own.<small>Scanned locally; only redacted findings ever leave the machine.</small>", btn: "▶ Scan my GitHub" },
+];
+let step = 0, files = [], current = null, stats = {}, done = new Set(), busy = false, vaultNames = new Set();
+
+function renderNav() {
+  $("nav").innerHTML = STEPS.map((s, i) =>
+    `<div class="step ${i === step ? "on" : ""} ${done.has(i) ? "done" : ""}" data-i="${i}"><b>${done.has(i) ? "✓" : i + 1}</b>${s.title}</div>`).join("");
+  document.querySelectorAll(".step").forEach(el => el.onclick = () => go(+el.dataset.i));
+}
+function go(i) {
+  step = Math.max(0, Math.min(STEPS.length - 1, i));
+  const s = STEPS[step];
+  $("say").innerHTML = s.say;
+  const finished = done.has(step) && step < STEPS.length - 1;
+  $("go").textContent = finished ? `Next: ${STEPS[step + 1].title} →`
+    : s.key === "guard" && done.has(3.5) ? "▶ Agent tries to grab secrets" : s.btn;
+  $("go").disabled = busy;
+  $("stageMain").classList.toggle("hidden", !["leak", "sweep"].includes(s.key));
+  $("stageProof").classList.toggle("hidden", s.key !== "proof");
+  $("stageGuard").classList.toggle("hidden", s.key !== "guard");
+  $("stageScale").classList.toggle("hidden", s.key !== "scale");
+  if (s.key === "scale") renderFinale();
+  renderNav();
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") go(step + 1);
+  if (e.key === "ArrowLeft") go(step - 1);
+});
+
+/* ---------- repo view ---------- */
+function renderFiles(data) {
+  files = data.files;
+  const tracked = new Set(data.tracked || []);
+  const leaky = f => f.content.includes("⟦");
+  if (!current || !files.find(f => f.path === current)) current = (files.find(f => f.path === "app.py") || files.find(leaky) || files[0] || {}).path;
+  const liveHist = data.history.filter(h => h.live);
+  const n = files.filter(leaky).reduce((a, f) => a + (f.content.match(/⟦/g) || []).length, 0) + liveHist.length;
+  $("leakCount").textContent = n ? `${n} leaked` : "clean";
+  $("leakCount").className = "pill " + (n ? "red" : "green");
+  $("tabs").innerHTML = files.map(f =>
+    `<span class="tab ${f.path === current ? "on" : ""} ${f.path === ".env" && !tracked.has(".env") && tracked.size ? "gone" : ""}" data-p="${esc(f.path)}"><span class="dot ${leaky(f) ? "leak" : ""}"></span>${esc(f.path)}</span>`).join("");
+  document.querySelectorAll(".tab").forEach(el => el.onclick = () => { current = el.dataset.p; renderFiles(data); });
+  const f = files.find(x => x.path === current);
+  $("code").innerHTML = f ? highlight(f.content) : "";
+  const H = data.history;
+  $("history").innerHTML = !H.length ? "" : liveHist.length
+    ? `<div class="history">🕰️ <b>${liveHist.length}</b> live secret${liveHist.length > 1 ? "s" : ""} in git history (${esc([...new Set(liveHist.map(h => h.kind))].join(", "))}). Editing files can't remove ${liveHist.length > 1 ? "them" : "it"}: only rotation can.</div>`
+    : `<div class="history ok">🕰️ ${H.length} old secret${H.length > 1 ? "s" : ""} still in git history, all <b>revoked</b>: worthless to anyone who finds them.</div>`;
+}
+function highlight(text) {
+  return text.split("\n").map((line, i) => {
+    let h = esc(line)
+      .replace(/⟦(.*?)⟧/g, '<span class="chip secret">$1</span>')
+      .replace(/(os\.environ(?:\.get)?\(&quot;\w+&quot;(?:, &quot;&quot;)?\)|os\.environ\[&quot;\w+&quot;\]|process\.env\.\w+|\$\{[A-Z_][A-Z0-9_]*\})/g, '<span class="chip safe">$1</span>');
+    return `<span class="ln">${i + 1}</span>${h}`;
+  }).join("\n");
+}
+
+/* ---------- provider + vault ---------- */
+function renderProvider(rows) {
+  $("provider").innerHTML = rows.length ? rows.map(r => `
+    <div class="row"><div class="grow"><div class="name">${esc(r.preview)}</div><div class="sub">${esc(r.kind)}</div></div>
+    ${r.status === 200 ? '<span class="pill red">200 · LIVE</span>' : '<span class="pill green">401 · REVOKED</span>'}</div>`).join("")
+    : '<div class="empty">No leaked keys.</div>';
+}
+function addVault(name, how) {
+  const fresh = !vaultNames.has(name);
+  vaultNames.add(name);
+  if ($("vault").querySelector(".empty")) $("vault").innerHTML = "";
+  let el = $("v-" + name);
+  if (!el) { el = document.createElement("div"); el.className = "row"; el.id = "v-" + name; $("vault").appendChild(el); }
+  el.innerHTML = `<span>🔒</span><div class="grow"><div class="name">${esc(name)}</div><div class="sub">concealed · ${esc(how)}</div></div><span class="pill blue">••••••</span>`;
+  if (!fresh) { el.style.animation = "none"; el.offsetHeight; el.style.animation = ""; }
+  $("vaultCount").textContent = `${vaultNames.size} secret${vaultNames.size === 1 ? "" : "s"}`;
+}
+
+/* ---------- grok feed ---------- */
+function feed(html, cls = "") {
+  $("feed").querySelector(".thinking")?.remove();
+  const el = document.createElement("div");
+  el.className = "ev " + cls; el.innerHTML = html;
+  $("feed").appendChild(el);
+  el.parentElement.parentElement.scrollTop = 1e9;
+}
+function thinking() {
+  if (!$("feed").querySelector(".thinking")) {
+    const el = document.createElement("div"); el.className = "thinking"; el.textContent = "Grok is thinking";
+    $("feed").appendChild(el); el.parentElement.parentElement.scrollTop = 1e9;
+  }
+}
+function setLeaks(n) {
+  $("leaks").textContent = n;
+  $("meter").classList.toggle("bad", n > 0);
+}
+const fmtArgs = a => Object.entries(a).map(([k, v]) => `<span class="k">${esc(k)}=</span>${esc(JSON.stringify(v))}`).join(", ");
+
+function runSweep() {
+  return new Promise(resolve => {
+    $("feed").innerHTML = "";
+    const es = new EventSource("/api/sweep");
+    es.addEventListener("start", e => {
+      const { findings } = JSON.parse(e.data);
+      feed(`<b>${findings.length} findings</b> <span class="k">(this is all Grok gets)</span>`, "warn");
+      findings.forEach(f => feed(`<div class="finding"><span class="k">${f.id}</span><span>${esc(f.kind)}</span>
+        <span class="k">at</span><span>${esc(f.file)}${f.line ? ":" + f.line : ""}${f.only_in_git_history ? ' <span class="red">(' + esc(f.only_in_git_history) + ")</span>" : ""}</span>
+        <span class="k">value</span><span class="red">${esc(f.preview)}</span></div>`));
+    });
+    es.addEventListener("thinking", thinking);
+    es.addEventListener("grok_says", e => feed(esc(JSON.parse(e.data).text), "say"));
+    es.addEventListener("tool_call", e => {
+      const d = JSON.parse(e.data);
+      if (d.name !== "list_findings") feed(`<span class="fn">${esc(d.name)}</span>(${fmtArgs(d.args)})`, "call");
+    });
+    es.addEventListener("tool_result", e => setLeaks(JSON.parse(e.data).leaks));
+    es.addEventListener("fixed", async e => {
+      const d = JSON.parse(e.data);
+      feed(`🔐 <b>${esc(d.id)}</b> ${esc(d.kind)} → 1Password as <span class="grn">${esc(d.name)}</span>`, "ok");
+      addVault(d.name, "moved from " + d.file);
+      renderFiles(await api("/api/files"));
+    });
+    es.addEventListener("rotated", async e => {
+      const d = JSON.parse(e.data);
+      feed(`♻️ <b>${esc(d.id)}</b> ${esc(d.kind)} rotated: old key revoked, new key → <span class="grn">${esc(d.name)}</span>`, "ok");
+      addVault(d.name, "rotated · new value nobody has seen");
+      renderProvider(await api("/api/provider"));
+    });
+    es.addEventListener("flagged", e => { const d = JSON.parse(e.data); feed(`⚠️ <b>${esc(d.id)}</b> needs a human: ${esc(d.reason)}`, "warn"); });
+    es.addEventListener("rescan", e => { const d = JSON.parse(e.data); feed(`🔎 rescan: <b class="${d.remaining ? "red" : "grn"}">${d.remaining} left</b> in the working tree`, d.remaining ? "warn" : "ok"); });
+    es.addEventListener("report_text", e => feed(esc(JSON.parse(e.data).text).replace(/\*\*(.*?)\*\*/g, "<b>$1</b>"), "say"));
+    es.addEventListener("done", e => { stats = JSON.parse(e.data); setLeaks(stats.leaks); });
+    es.addEventListener("files", e => renderFiles(JSON.parse(e.data)));
+    es.addEventListener("provider", e => renderProvider(JSON.parse(e.data).rows));
+    es.addEventListener("error", e => { if (e.data) feed("❌ " + esc(JSON.parse(e.data).message), "warn"); });
+    es.addEventListener("end", () => { es.close(); resolve(); });
+    es.onerror = () => { es.close(); resolve(); };
+  });
+}
+
+/* ---------- other steps ---------- */
+async function runApp() {
+  const r = await post("/api/app");
+  const ok = t => /running/.test(t);
+  $("without").textContent = "$ python app.py\n" + r.without;
+  $("with").textContent = "$ op run --environment blind-sweep-demo -- python app.py\n" + r.with;
+  $("withoutBig").textContent = ok(r.without) ? "Running" : "BROKEN: no secrets in the code";
+  $("withoutBig").className = "big " + (ok(r.without) ? "green" : "red");
+  $("withBig").textContent = ok(r.with) ? "Running on brand-new keys" : "BROKEN";
+  $("withBig").className = "big " + (ok(r.with) ? "green" : "red");
+}
+async function runCommit() {
+  $("commit").innerHTML = '<div class="thinking">git commit -m "Add billing"</div>';
+  const r = await post("/api/guard/commit");
+  $("commit").innerHTML = `
+    <div class="sub" style="color:var(--muted);margin-bottom:6px">Staged billing.py:</div><div class="term">${highlight(r.attempt.replace("sk_test_••••••••", "⟦sk_test_••••••••⟧"))}</div>
+    <div class="sub" style="color:var(--muted);margin:12px 0 6px">$ git commit -m "Add billing"</div><div class="term">${esc(r.log)}</div>
+    <div class="big ${r.ok ? "green" : "red"}">${r.ok ? "✅ Commit healed" : "✋ Commit blocked"}</div>
+    <div class="sub" style="color:var(--muted);margin-bottom:6px">What actually got committed:</div><div class="term">${highlight(r.committed)}</div>`;
+  if (r.ok) addVault("BILLING_API_KEY", "caught at commit time");
+}
+async function runAgent() {
+  $("agent").innerHTML = "";
+  const r = await post("/api/guard/agent");
+  for (const a of r.attempts) {
+    const el = document.createElement("div"); el.className = "attempt";
+    el.innerHTML = `<div class="what">${a.denied ? '<span class="pill red">DENIED</span>' : '<span class="pill green">ALLOWED</span>'}<span>${esc(a.tool)} · ${esc(a.label)}</span></div><div class="why">${esc(a.reason)}</div>`;
+    $("agent").appendChild(el);
+    await new Promise(res => setTimeout(res, 900));
+  }
+}
+async function runRepos() {
+  $("repos").textContent = "Cloning and scanning your repos locally…";
+  const r = await post("/api/repos");
+  $("repos").textContent = r.log || r.error;
+}
+function renderFinale() {
+  const s = stats.moved === undefined ? null : stats;
+  $("finale").innerHTML = [
+    ["hero", s ? s.leaks : "–", "secrets seen by Grok"],
+    ["", s ? s.moved : "–", "moved to 1Password"],
+    ["", s ? s.rotated : "–", "keys rotated (old ones dead)"],
+    ["", s ? s.left : "–", "left in files"],
+    ["", done.has(3) ? "2" : "–", "guards installed"],
+  ].map(([c, v, t]) => `<div class="stat ${c}"><div class="v">${v}</div><div class="t">${t}</div></div>`).join("");
+}
+
+$("go").onclick = async () => {
+  if (busy) return;
+  const key = STEPS[step].key;
+  if (key === "leak" || (done.has(step) && step < STEPS.length - 1)) { done.add(step); return go(step + 1); }
+  busy = true; $("go").disabled = true;
+  try {
+    if (key === "sweep") { await runSweep(); done.add(1); }
+    if (key === "proof") { await runApp(); done.add(2); }
+    if (key === "guard") {
+      if (!done.has(3.5)) { await runCommit(); done.add(3.5); }
+      else { await runAgent(); done.add(3); }
+    }
+    if (key === "scale") { await runRepos(); done.add(4); }
+  } finally { busy = false; go(step); }
+};
+$("resetBtn").onclick = async () => {
+  if (busy) return;
+  busy = true; $("resetBtn").disabled = true;
+  const r = await post("/api/reset");
+  stats = {}; done = new Set(); vaultNames = new Set(); setLeaks(0);
+  $("vault").innerHTML = '<div class="empty">Secrets the elf moves land here, concealed.</div>'; $("vaultCount").textContent = "0 secrets";
+  $("feed").innerHTML = '<div class="empty">Fresh leaky repo ready. Grok hasn\'t seen anything yet.</div>';
+  ["without", "with", "repos"].forEach(id => $(id).textContent = "");
+  ["withoutBig", "withBig"].forEach(id => { $(id).textContent = "—"; $(id).className = "big"; });
+  $("commit").innerHTML = '<div class="empty">A developer is about to commit a Stripe key…</div>';
+  $("agent").innerHTML = '<div class="empty">A coding agent is about to go looking for secrets…</div>';
+  renderFiles(r); renderProvider(r.provider);
+  busy = false; $("resetBtn").disabled = false; go(0);
+};
+
+(async () => {
+  const cfg = await api("/api/config");
+  $("model").textContent = cfg.model;
+  stats = cfg.stats || {};
+  if (stats.leaks !== undefined) setLeaks(stats.leaks);
+  renderFiles(await api("/api/files"));
+  renderProvider(await api("/api/provider"));
+  $("feed").innerHTML = '<div class="empty">Grok hasn\'t seen anything yet.</div>';
+  go(0);
+})();
+
+/* ---------- gentle snow ---------- */
+(() => {
+  const c = $("snow"), x = c.getContext("2d"); let W, H, flakes;
+  const size = () => { W = c.width = innerWidth; H = c.height = innerHeight;
+    flakes = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.8 + .4, s: Math.random() * .4 + .15 })); };
+  size(); addEventListener("resize", size);
+  (function tick() {
+    x.clearRect(0, 0, W, H); x.fillStyle = "rgba(255,255,255,.35)";
+    for (const f of flakes) { f.y += f.s; f.x += Math.sin(f.y / 40) * .2; if (f.y > H) { f.y = -4; f.x = Math.random() * W; }
+      x.beginPath(); x.arc(f.x, f.y, f.r, 0, 7); x.fill(); }
+    requestAnimationFrame(tick);
+  })();
+})();
+</script>
+</body>
+</html>

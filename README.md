@@ -38,6 +38,7 @@ Throughout, the sweep report proves **secrets seen by Grok: 0**.
 | `guard_agent.py` + `install_agent_guard.py` | Claude Code `PreToolUse` hook: denies reading `.env`/keys/credentials, secret-dumping commands (`cat .env`, `printenv`, `op read`, `--reveal`, even `op run -- printenv`), and when an agent writes a key into code, vaults it and tells the agent which env var to use. Redacted audit log in `~/.blind-sweep/agent-guard.log`. |
 | `sweep_repos.py` | Clones every repo you own into `~/.blind-sweep/repos`, scans locally, prints a ranked naughty list. `--fix owner/repo` runs the elf on a branch and commits; `--open-pr` pushes and opens a PR with the report. |
 | `demo/make_workshop.py` | Builds a fresh leaky "Toy Tracker" repo with **randomly generated fake** secrets (one only in history). Reset between demos. |
+| `ui/server.py` + `ui/index.html` | Live presenter dashboard: stdlib HTTP + server-sent events streaming the sweep (`sweep.LISTENERS`), plus endpoints for the proof, guards and naughty list. One HTML file, no build step. |
 | `demo/keyservice.py` | "North Pole Cloud": a fake provider (stores only key hashes) so rotation is real in the demo: a leaked key answers 200 before the sweep, 401 after. |
 
 ## Setup (once per laptop)
@@ -61,7 +62,20 @@ op run --environment $GROK_ENV -- .venv/bin/python sweep.py path/to/repo --vault
 .venv/bin/python sweep_repos.py                              # naughty list
 ```
 
-## Demo (~3 minutes)
+## Live dashboard (recommended for presenting)
+
+```bash
+op run --environment $GROK_ENV -- .venv/bin/python ui/server.py --vault $VAULT_ENV
+open http://127.0.0.1:8800
+```
+
+A five-step presenter view, driven by the real agent (no mock data): **The leak → Sweep & rotate → Proof → Guards → Every repo**.
+Click the big button (or press →) to advance; **↺ Reset demo** gives a fresh leaky repo before each run.
+The page shows the repo with secrets masked, a live feed of exactly what Grok sees, the 1Password
+Environment filling up, and the provider flipping each leaked key from `200 · LIVE` to `401 · REVOKED`.
+Secret values never reach the browser. A full sweep takes about 40 seconds.
+
+## Terminal demo (~3 minutes)
 
 ```bash
 demo/run_demo.sh      # Enter advances; starts the fake provider itself
