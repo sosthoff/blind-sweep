@@ -137,26 +137,24 @@
               text-align: center; letter-spacing: .01em; line-height: 1.3; }
   #shop { width: 100%; height: 100%; display: block; }
   .station { cursor: pointer; }
-  .station .machine { transform-origin: 22px 78px; transition: transform .2s ease; }
-  .station:not(.pass) .machine { transform: rotate(-8deg); }
-  .station.pass .machine { transform: rotate(0deg); filter: drop-shadow(0 0 3px #3ddc97); }
-  .station .body { fill: #7a3040; }
-  .station.pass .body { fill: #1c7a4a; }
-  .station.work .body { fill: #3a568c; }
-  .station .lamp { fill: #ff3344; }
-  .station.pass .lamp { fill: #7dffa8; }
-  .station:not(.pass) .lamp { animation: blink .45s steps(2, end) infinite; }
-  .station .tag { fill: #f4f7ff; font: 700 8px ui-monospace, monospace; text-anchor: middle; }
-  .station .boom { transform-origin: 24px 36px; }
+  .station .toy { transform-origin: 26px 104px; transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+  .station:not(.pass) .toy { transform: rotate(-11deg) translateY(2px); }
+  .station.pass .toy { transform: rotate(0deg); filter: drop-shadow(0 0 4px #3ddc97); }
+  .station .tag { fill: #eef3ff; font: 700 11px system-ui, -apple-system, sans-serif; text-anchor: middle; }
+  .station .boom { transform-origin: 26px 68px; animation: blast .75s ease-in-out infinite; }
   .station.pass .boom { display: none; opacity: 0; }
-  .station.misjudged .boom { animation: relight .35s ease-out .28s both; }
-  .smoke { animation: smokeup 1.1s ease-out infinite; }
-  .station.on .body { stroke: var(--gold); stroke-width: 1.6; }
-  #crew { transform: translate(var(--px, 2%), var(--py, 2%)); transform-box: view-box; transform-origin: 0 0;
-          transition: transform .55s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+  .station.misjudged .boom { animation: relight .38s ease-out .3s both, blast .6s ease-in-out .7s infinite; }
+  .smoke { animation: smokeup 1.15s ease-out infinite; }
+  .sparkle { animation: twinkle 1.4s ease-in-out infinite; }
+  .station.on .toy { filter: drop-shadow(0 0 5px var(--gold)); }
+  .station .mis-badge { fill: #ffe4e8; font: 800 7.5px system-ui, sans-serif; text-anchor: middle; letter-spacing: .03em; }
+  #crew { transform: translate(var(--px, 3%), var(--py, 8%)); transform-box: view-box; transform-origin: 0 0;
+          transition: transform .5s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+  #crew .elf { transform-box: fill-box; transform-origin: 50% 100%; }
+  #crew:not(.idle) .elf { animation: hop .24s ease-in-out infinite alternate; }
   #crew .legL, #crew .legR { transform-box: fill-box; transform-origin: 50% 0; }
-  #crew:not(.idle) .legL { animation: stride .22s ease-in-out infinite alternate; }
-  #crew:not(.idle) .legR { animation: stride .22s ease-in-out infinite alternate-reverse; }
+  #crew:not(.idle) .legL { animation: stride .2s ease-in-out infinite alternate; }
+  #crew:not(.idle) .legR { animation: stride .2s ease-in-out infinite alternate-reverse; }
   #crew:not(.idle) .tool { animation: bob .22s ease-in-out infinite; }
   #crew.recoil { animation: recoil .85s ease forwards; }
   .bulb { cursor: pointer; }
@@ -164,15 +162,17 @@
   .bulb.unlit circle { fill: #141a2c; stroke: #6d7894; stroke-width: 1.5; }
   .bulb.fail circle { fill: #ff3344; animation: flicker .5s steps(2, end) infinite; }
   .bulb.on circle { stroke: #fff; stroke-width: 1.4; }
-  @keyframes blink { 50% { opacity: .25; } }
-  @keyframes smokeup { from { transform: translateY(2px); opacity: .85; } to { transform: translateY(-10px); opacity: 0; } }
-  @keyframes relight { 0% { opacity: 0; transform: scale(.2); } 70% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
-  @keyframes stride { to { transform: rotate(22deg); } }
-  @keyframes bob { 50% { transform: translateY(-3px) rotate(-12deg); } }
+  @keyframes blast { 50% { transform: scale(1.09); } }
+  @keyframes twinkle { 50% { opacity: .25; transform: scale(.8); } }
+  @keyframes hop { to { transform: translateY(-2.5px); } }
+  @keyframes smokeup { from { transform: translateY(2px); opacity: .88; } to { transform: translateY(-11px); opacity: 0; } }
+  @keyframes relight { 0% { opacity: 0; transform: scale(.2); } 70% { opacity: 1; transform: scale(1.18); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes stride { from { transform: rotate(-20deg); } to { transform: rotate(22deg); } }
+  @keyframes bob { 50% { transform: translateY(-3px) rotate(-14deg); } }
   @keyframes recoil {
     0% { transform: translate(var(--px), var(--py)); }
-    32% { transform: translate(calc(var(--px) - 6%), calc(var(--py) - 7%)); }
-    100% { transform: translate(calc(var(--px) - 4%), var(--py)); }
+    32% { transform: translate(calc(var(--px) - 7%), calc(var(--py) - 5%)); }
+    100% { transform: translate(calc(var(--px) - 5%), var(--py)); }
   }
   @keyframes flicker { 50% { opacity: .2; } }
 
@@ -241,41 +241,62 @@
       <div class="panel">
         <h2>North Pole workshop</h2>
         <div class="body tree-body">
-          <svg id="shop" viewBox="0 0 480 150" role="img" aria-label="North Pole toy workshop">
-            <rect width="480" height="150" rx="8" fill="#10182e"/>
-            <rect x="8" y="8" width="40" height="28" rx="2" fill="#16385c"/>
-            <path d="M28 8 v28 M8 22 h40" stroke="#8fd0ff" stroke-width="1.2"/>
-            <rect x="0" y="92" width="330" height="14" rx="2" fill="#3a342c"/>
-            <g fill="#6b5a40">
-              <rect x="8" y="97" width="18" height="4"/><rect x="40" y="97" width="18" height="4"/>
-              <rect x="72" y="97" width="18" height="4"/><rect x="104" y="97" width="18" height="4"/>
-              <rect x="136" y="97" width="18" height="4"/><rect x="168" y="97" width="18" height="4"/>
-              <rect x="200" y="97" width="18" height="4"/><rect x="232" y="97" width="18" height="4"/>
-              <rect x="264" y="97" width="18" height="4"/><rect x="296" y="97" width="18" height="4"/>
+          <svg id="shop" viewBox="0 0 480 156" role="img" aria-label="North Pole toy workshop">
+            <rect width="480" height="156" rx="8" fill="#10182e"/>
+            <rect x="8" y="8" width="38" height="26" rx="2" fill="#16385c" stroke="#395c84" stroke-width="1"/>
+            <path d="M27 8 v26 M8 21 h38" stroke="#8fd0ff" stroke-width="1.2"/>
+            <circle cx="15" cy="14" r="1.2" fill="#fff"/><circle cx="37" cy="16" r="1" fill="#fff"/><circle cx="20" cy="28" r="1.1" fill="#fff"/>
+            <rect x="4" y="106" width="336" height="13" rx="6" fill="#2c3347" stroke="#465270" stroke-width="1"/>
+            <g fill="#617094">
+              <rect x="20" y="110.5" width="16" height="4" rx="1.5"/><rect x="52" y="110.5" width="16" height="4" rx="1.5"/>
+              <rect x="84" y="110.5" width="16" height="4" rx="1.5"/><rect x="116" y="110.5" width="16" height="4" rx="1.5"/>
+              <rect x="148" y="110.5" width="16" height="4" rx="1.5"/><rect x="180" y="110.5" width="16" height="4" rx="1.5"/>
+              <rect x="212" y="110.5" width="16" height="4" rx="1.5"/><rect x="244" y="110.5" width="16" height="4" rx="1.5"/>
+              <rect x="276" y="110.5" width="16" height="4" rx="1.5"/><rect x="308" y="110.5" width="16" height="4" rx="1.5"/>
             </g>
-            <text id="shopWait" x="150" y="70" fill="#8d98b5" font-size="13" text-anchor="middle">Workshop is quiet</text>
-            <g id="benches"></g>
+            <circle cx="11" cy="112.5" r="4" fill="#94a3c4"/><circle cx="333" cy="112.5" r="4" fill="#94a3c4"/>
+            <text id="shopWait" x="172" y="78" fill="#8d98b5" font-size="13" text-anchor="middle">Workshop is quiet</text>
             <g id="crew" class="idle">
               <g class="elf">
-                <polygon points="9,14 15,1 21,14" fill="#e23b3b"/>
-                <rect x="7" y="12" width="16" height="3" fill="#fff"/>
-                <circle cx="15" cy="20" r="5.5" fill="#f3c7a1"/>
-                <path d="M7 26 h16 l2 10 h-20 z" fill="#1f8a4c"/>
-                <rect class="legL" x="9" y="36" width="3" height="8" rx="1" fill="#1a1a1a"/>
-                <rect class="legR" x="17" y="36" width="3" height="8" rx="1" fill="#1a1a1a"/>
-                <g class="tool wrench"><rect x="26" y="28" width="14" height="3" rx="1" fill="#e8eef8" transform="rotate(-30 26 28)"/></g>
-                <g class="tool lock" style="display:none"><rect x="26" y="28" width="8" height="7" rx="1" fill="#ffcc66"/><path d="M28 28 v-3 a2 2 0 0 1 4 0 V28" fill="none" stroke="#ffcc66" stroke-width="1.4"/></g>
+                <path d="M10 17 L18 2 L25 17 Z" fill="#e63946"/>
+                <circle cx="18" cy="2.5" r="2.6" fill="#fff"/>
+                <rect x="9" y="15" width="17" height="3.2" rx="1.5" fill="#fff"/>
+                <polygon points="10,22 7,20 10,25" fill="#f6c9a5"/><polygon points="25,22 28,20 25,25" fill="#f6c9a5"/>
+                <circle cx="17.5" cy="23.5" r="6.2" fill="#f6c9a5"/>
+                <circle cx="15.3" cy="22.8" r="1" fill="#1d2438"/><circle cx="19.7" cy="22.8" r="1" fill="#1d2438"/>
+                <circle cx="13.5" cy="24.5" r="1.1" fill="#ff9aa2" opacity=".7"/><circle cx="21.5" cy="24.5" r="1.1" fill="#ff9aa2" opacity=".7"/>
+                <path d="M15.4 25.6 Q17.5 27.6 19.6 25.6" fill="none" stroke="#6b3a2e" stroke-width="1" stroke-linecap="round"/>
+                <path d="M10 30 h15 l2.5 13 h-20 z" fill="#1f9d55"/>
+                <rect x="9" y="36" width="17" height="2.8" fill="#1b2234"/>
+                <rect x="15.5" y="35.6" width="4" height="3.6" rx=".6" fill="#ffd166"/>
+                <rect class="legL" x="12" y="43" width="3.5" height="7" rx="1.4" fill="#d62828"/>
+                <rect class="legR" x="19.5" y="43" width="3.5" height="7" rx="1.4" fill="#d62828"/>
+                <g class="tool wrench">
+                  <rect x="26" y="31" width="13" height="3" rx="1.2" fill="#dce6f7" transform="rotate(-32 26 31)"/>
+                  <circle cx="37.5" cy="24.5" r="3.2" fill="#dce6f7"/><circle cx="38.5" cy="23.8" r="1.6" fill="#10182e"/>
+                </g>
+                <g class="tool lock" style="display:none">
+                  <path d="M29 31 v-3.5 a3 3 0 0 1 6 0 V31" fill="none" stroke="#9cc3ff" stroke-width="1.8"/>
+                  <rect x="27" y="31" width="10" height="8.5" rx="1.8" fill="#3b8cff"/>
+                  <circle cx="32" cy="35.2" r="1.6" fill="#ffd166"/>
+                </g>
               </g>
-              <g class="elf" transform="translate(16,6)">
-                <polygon points="7,12 12,1 17,12" fill="#e23b3b"/>
-                <rect x="5" y="11" width="14" height="2.5" fill="#fff"/>
-                <circle cx="12" cy="17" r="4.5" fill="#f3c7a1"/>
-                <path d="M6 22 h12 l2 8 h-16 z" fill="#157a55"/>
-                <rect class="legL" x="7" y="30" width="2.5" height="7" rx="1" fill="#1a1a1a"/>
-                <rect class="legR" x="14" y="30" width="2.5" height="7" rx="1" fill="#1a1a1a"/>
+              <g class="elf" transform="translate(22,6) scale(.84)">
+                <path d="M10 17 L18 2 L25 17 Z" fill="#1f9d55"/>
+                <circle cx="18" cy="2.5" r="2.6" fill="#fff"/>
+                <rect x="9" y="15" width="17" height="3.2" rx="1.5" fill="#fff"/>
+                <circle cx="17.5" cy="23.5" r="6.2" fill="#f6c9a5"/>
+                <circle cx="15.3" cy="22.8" r="1" fill="#1d2438"/><circle cx="19.7" cy="22.8" r="1" fill="#1d2438"/>
+                <path d="M15.4 25.6 Q17.5 27.6 19.6 25.6" fill="none" stroke="#6b3a2e" stroke-width="1" stroke-linecap="round"/>
+                <path d="M10 30 h15 l2.5 13 h-20 z" fill="#e63946"/>
+                <rect x="9" y="36" width="17" height="2.8" fill="#1b2234"/>
+                <rect x="15.5" y="35.6" width="4" height="3.6" rx=".6" fill="#ffd166"/>
+                <rect class="legL" x="12" y="43" width="3.5" height="7" rx="1.4" fill="#157a55"/>
+                <rect class="legR" x="19.5" y="43" width="3.5" height="7" rx="1.4" fill="#157a55"/>
               </g>
             </g>
-            <svg x="352" y="6" width="120" height="138" viewBox="0 -28 120 196">
+            <g id="benches"></g>
+            <svg x="348" y="4" width="128" height="148" viewBox="0 -28 120 196">
               <polygon points="60,22 98,72 22,72" fill="#1f7a40"/>
               <polygon points="60,52 108,112 12,112" fill="#176636"/>
               <polygon points="60,82 114,148 6,148" fill="#0f4e28"/>
@@ -478,67 +499,87 @@ function renderTree() {
   $("star").setAttribute("fill", starOn ? "#ffe08a" : "#46506a");
   $("star").style.filter = starOn ? "drop-shadow(0 0 4px #ffe08a)" : "none";
 }
-function stationLabels(list) {
-  const baseOf = file => {
-    const leaf = String(file || "file").split("/").pop();
-    if (leaf === ".env" || leaf.startsWith(".env")) return ".env";
-    if (leaf.includes("mcp")) return "mcp";
-    if (leaf.startsWith("app")) return "app";
-    if (leaf.startsWith("config")) return "config";
-    if (leaf.startsWith("deploy")) return "deploy";
-    return leaf.replace(/\..*$/, "").slice(0, 6);
-  };
-  const counts = {};
-  const bases = list.map(s => baseOf(s.file));
-  bases.forEach(b => { counts[b] = (counts[b] || 0) + 1; });
-  const seen = {};
-  return bases.map(b => {
-    if (counts[b] === 1) return b;
-    seen[b] = (seen[b] || 0) + 1;
-    return b + "#" + seen[b];
-  });
+function secretLabel(s) {
+  const k = String(s.kind || "");
+  if (/slack/i.test(k)) return "Slack";
+  if (/stripe/i.test(k)) return "Stripe";
+  if (/xai/i.test(k)) return "xAI";
+  if (/openai/i.test(k)) return "OpenAI";
+  if (/github/i.test(k)) return "GitHub";
+  if (/aws/i.test(k)) return "AWS";
+  if (/pass|db|database/i.test(k)) return "DB";
+  if (/private key/i.test(k)) return "Key";
+  const leaf = String(s.file || k || "secret").split("/").pop().replace(/\..*$/, "");
+  return (leaf || "Secret").slice(0, 7);
 }
-function machineMarkup(state) {
+const TOYS = [
+  // 0: Gift box
+  `<rect x="11" y="79" width="30" height="25" rx="2.5" fill="#e63946"/><rect x="9" y="74" width="34" height="6" rx="1.5" fill="#ff4d5a"/><rect x="23" y="74" width="6" height="30" fill="#ffd166"/><rect x="11" y="89" width="30" height="4.5" fill="#ffd166"/><ellipse cx="21" cy="72" rx="4.5" ry="3" fill="none" stroke="#ffd166" stroke-width="2.2"/><ellipse cx="31" cy="72" rx="4.5" ry="3" fill="none" stroke="#ffd166" stroke-width="2.2"/>`,
+  // 1: Toy robot
+  `<line x1="26" y1="67" x2="26" y2="73" stroke="#9cc3ff" stroke-width="1.8"/><circle cx="26" cy="66" r="2.2" fill="#ffd166"/><rect x="16" y="73" width="20" height="12" rx="3" fill="#4ea8de"/><circle cx="22" cy="79" r="2" fill="#fff"/><circle cx="30" cy="79" r="2" fill="#fff"/><rect x="13" y="86" width="26" height="14" rx="2.5" fill="#3a86ff"/><rect x="18" y="89" width="16" height="6" rx="1" fill="#90e0ef"/><rect x="15" y="100" width="7" height="4" rx="1" fill="#ffd166"/><rect x="30" y="100" width="7" height="4" rx="1" fill="#ffd166"/>`,
+  // 2: Toy train
+  `<rect x="11" y="84" width="18" height="14" rx="2" fill="#e63946"/><rect x="25" y="77" width="15" height="21" rx="2" fill="#2a9d8f"/><rect x="23" y="74" width="19" height="4" rx="1.5" fill="#ffd166"/><rect x="29" y="81" width="7" height="6" rx="1" fill="#bde0fe"/><rect x="14" y="74" width="5" height="10" rx="1" fill="#1d3557"/><circle cx="16" cy="100" r="4.2" fill="#ffd166" stroke="#1d3557" stroke-width="1.8"/><circle cx="26" cy="100" r="4.2" fill="#ffd166" stroke="#1d3557" stroke-width="1.8"/><circle cx="36" cy="100" r="4.2" fill="#ffd166" stroke="#1d3557" stroke-width="1.8"/>`,
+  // 3: Teddy bear
+  `<circle cx="18" cy="73" r="4.2" fill="#c68642"/><circle cx="34" cy="73" r="4.2" fill="#c68642"/><circle cx="18" cy="73" r="2" fill="#e6b88a"/><circle cx="34" cy="73" r="2" fill="#e6b88a"/><circle cx="26" cy="80" r="8.5" fill="#c68642"/><ellipse cx="26" cy="83" rx="4.2" ry="3" fill="#e6b88a"/><circle cx="23" cy="78.5" r="1.2" fill="#2b1d12"/><circle cx="29" cy="78.5" r="1.2" fill="#2b1d12"/><circle cx="26" cy="81.5" r="1.3" fill="#2b1d12"/><ellipse cx="26" cy="95" rx="10" ry="9" fill="#c68642"/><ellipse cx="26" cy="96" rx="5.5" ry="5" fill="#e6b88a"/><polygon points="22,88 26,90 22,92" fill="#e63946"/><polygon points="30,88 26,90 30,92" fill="#e63946"/>`,
+  // 4: Toy rocket
+  `<path d="M26 67 Q35 76 34 95 L18 95 Q17 76 26 67 Z" fill="#edf2f4"/><path d="M26 67 Q31 72 32.5 78 L19.5 78 Q21 72 26 67 Z" fill="#ef233c"/><polygon points="18,88 10,99 18,97" fill="#ef233c"/><polygon points="34,88 42,99 34,97" fill="#ef233c"/><circle cx="26" cy="85" r="4" fill="#4cc9f0" stroke="#1d3557" stroke-width="1.4"/><polygon points="21,95 31,95 26,104" fill="#ffb703"/>`,
+  // 5: Toy drum
+  `<line x1="15" y1="70" x2="35" y2="79" stroke="#e9c46a" stroke-width="2" stroke-linecap="round"/><line x1="37" y1="70" x2="17" y2="79" stroke="#e9c46a" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="70" r="2" fill="#fff"/><circle cx="37" cy="70" r="2" fill="#fff"/><rect x="11" y="79" width="30" height="22" rx="2" fill="#e63946"/><ellipse cx="26" cy="79" rx="15" ry="3.5" fill="#fefae0" stroke="#ffd166" stroke-width="1.5"/><ellipse cx="26" cy="101" rx="15" ry="3" fill="#ffd166"/><path d="M12 81 L19 99 L26 81 L33 99 L40 81" fill="none" stroke="#fff" stroke-width="1.6"/>`,
+];
+function toyMarkup(state, i) {
   const broken = state !== "pass";
-  const boom = broken ? `<g class="boom"><path d="M22 34 L26 12 L30 32 L48 18 L34 38 L52 44 L32 46 L40 64 L24 50 L16 66 L18 48 L4 46 L18 38 Z" fill="#ffb703" stroke="#ff5d1a" stroke-width="1.2"/><circle class="smoke" cx="12" cy="22" r="5" fill="#9aa3b5"/><circle class="smoke" cx="26" cy="12" r="4" fill="#d5dbe6" style="animation-delay:.2s"/><circle class="smoke" cx="38" cy="20" r="3.4" fill="#7f8798" style="animation-delay:.4s"/></g>` : "";
-  const crack = broken ? `<path d="M16 58 l5 6 -3 5 6 7" fill="none" stroke="#2a1014" stroke-width="1.3"/>` : "";
-  const mark = state === "pass" ? `<path d="M14 62 l5 5 11-13" fill="none" stroke="#d8ffe8" stroke-width="2.4"/>` : "";
-  return `${boom}<g class="machine"><rect class="body" x="8" y="48" width="30" height="30" rx="3"/>${crack}<rect x="12" y="52" width="12" height="7" rx="1" fill="#bfe6ff"/><circle class="lamp" cx="32" cy="54" r="2.6"/>${mark}<rect x="6" y="78" width="34" height="6" rx="1" fill="#4a4034"/></g>`;
+  const boom = broken ? `<g class="boom"><path d="M26 50 L30 34 L34 48 L48 39 L37 54 L50 61 L35 63 L41 75 L27 65 L19 76 L21 63 L8 60 L20 53 L12 40 Z" fill="#ffb703" stroke="#ff4d1a" stroke-width="1.3"/><path d="M26 53 L29 43 L32 52 L40 48 L33 56 L39 61 L29 61 L26 67 L23 61 L16 59 L22 54 Z" fill="#fff3b0"/><circle class="smoke" cx="15" cy="40" r="4.8" fill="#9aa3b5"/><circle class="smoke" cx="28" cy="31" r="4.2" fill="#d5dbe6" style="animation-delay:.22s"/><circle class="smoke" cx="39" cy="39" r="3.6" fill="#7f8798" style="animation-delay:.45s"/></g>` : "";
+  const mis = state === "misjudged" ? `<rect x="1" y="21" width="50" height="11" rx="2.5" fill="#b91c1c" stroke="#fecaca" stroke-width=".8"/><text class="mis-badge" x="26" y="29">MISJUDGED</text>` : "";
+  const crack = broken ? `<path d="M20 80 l5 6 -3 5 6 7" fill="none" stroke="#1b090e" stroke-width="1.8" stroke-linecap="round"/>` : "";
+  const clean = state === "pass" ? `<g class="sparkle"><path d="M9 72 l1.6 3.6 3.6 1.6 -3.6 1.6 -1.6 3.6 -1.6-3.6 -3.6-1.6 3.6-1.6z" fill="#ffe08a"/></g><circle cx="41" cy="74" r="6" fill="#16a34a" stroke="#dcfce7" stroke-width="1.2"/><path d="M38 74 l2.2 2.2 4-4.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` : "";
+  return `${boom}${mis}<g class="toy">${TOYS[i % TOYS.length]}${crack}${clean}</g>`;
 }
 function renderShop() {
   const g = $("benches");
   const wait = $("shopWait");
   if (!g) return;
   if (wait) wait.style.display = stations.length ? "none" : "";
-  const labels = stationLabels(stations);
-  const slot = 50;
+  const n = stations.length;
+  const slot = Math.min(55, Math.floor(330 / Math.max(n, 1)));
+  const startX = Math.max(6, Math.round((344 - n * slot) / 2));
   g.innerHTML = stations.map((s, i) => {
-    const x = 4 + i * slot;
+    const x = startX + i * slot;
     const on = (s.receipt >= 0 && s.receipt === selected) || (selectedStation >= 0 && i === selectedStation);
-    return `<g class="station ${s.state}${on ? " on" : ""}" data-i="${i}" transform="translate(${x} 8)">${machineMarkup(s.state)}<text class="tag" x="22" y="108">${esc(labels[i])}</text></g>`;
+    return `<g class="station ${s.state}${on ? " on" : ""}" data-i="${i}" transform="translate(${x} 0)">${toyMarkup(s.state, i)}<text class="tag" x="26" y="136">${esc(secretLabel(s))}</text></g>`;
   }).join("");
   g.querySelectorAll(".station").forEach(el => el.onclick = () => selectStation(+el.dataset.i));
   const crew = $("crew");
   if (crew) {
     const working = stations.some(s => s.state === "work");
-    crew.classList.toggle("idle", !working && !stations.some(s => s.id === activeId && s.state === "misjudged"));
-    if (stations.length) {
+    const mis = stations.some(s => s.id === activeId && (s.state === "misjudged" || s.state === "fail"));
+    crew.classList.toggle("idle", !working && !mis);
+    if (n) {
       const i = Math.max(0, stations.findIndex(s => s.id === activeId));
-      const x = 4 + i * slot;
-      crew.style.setProperty("--px", ((x - 2) / 480 * 100).toFixed(1) + "%");
-      crew.style.setProperty("--py", "0%");
+      const x = startX + i * slot;
+      crew.style.setProperty("--px", ((x + 2) / 480 * 100).toFixed(1) + "%");
+      crew.style.setProperty("--py", "6%");
     }
-    crew.classList.toggle("recoil", stations.some(s => s.id === activeId && (s.state === "misjudged" || s.state === "fail")));
+    crew.classList.toggle("recoil", mis);
     document.querySelectorAll("#crew .tool.wrench").forEach(el => { el.style.display = elfMode === "lock" ? "none" : ""; });
     document.querySelectorAll("#crew .tool.lock").forEach(el => { el.style.display = elfMode === "lock" ? "" : "none"; });
   }
 }
-function focusStation(id, mode) {
+function seedStations(rows) {
+  if (stations.length || !rows || !rows.length) return;
+  stations = rows.map(r => ({
+    id: r.id, file: "", kind: r.kind,
+    state: r.status === 200 ? "leak" : "pass",
+    receipt: -1,
+  }));
+  renderShop();
+  renderTree();
+}
+function focusStation(id, mode, markWork = true) {
   const s = stations.find(x => x.id === id);
   if (!s) return;
   activeId = id;
   if (mode) elfMode = mode;
-  s.state = "work";
+  if (markWork) s.state = "work";
   renderShop();
 }
 function selectStation(i) {
@@ -613,7 +654,7 @@ function runSweep() {
       if (!live()) return;
       const { findings } = JSON.parse(e.data);
       findingsById = {};
-      stations = findings.map(f => { findingsById[f.id] = f; return { id: f.id, file: f.file, state: "leak", receipt: -1 }; });
+      stations = findings.map(f => { findingsById[f.id] = f; return { id: f.id, file: f.file, kind: f.kind, state: "leak", receipt: -1 }; });
       renderShop();
       renderTree();
       feed(`<b>${findings.length} findings</b> <span class="k">(this is all Grok gets)</span>`, "warn");
@@ -627,7 +668,7 @@ function runSweep() {
       if (!live()) return;
       const d = JSON.parse(e.data);
       const id = d.args && d.args.finding_id;
-      if (id) focusStation(id, d.name === "rotate_secret" ? "lock" : "wrench");
+      if (id) focusStation(id, d.name === "rotate_secret" ? "lock" : "wrench", d.name === "fix_finding" || d.name === "rotate_secret");
       if (d.name !== "list_findings") feed(`<span class="fn">${esc(d.name)}</span>(${fmtArgs(d.args)})`, "call");
     });
     es.addEventListener("tool_result", e => { if (!live()) return; setLeaks(JSON.parse(e.data).leaks); });
@@ -667,7 +708,13 @@ function runSweep() {
     es.addEventListener("flagged", e => { const d = JSON.parse(e.data); feed(`⚠️ <b>${esc(d.id)}</b> needs a human: ${esc(d.reason)}`, "warn"); });
     es.addEventListener("rescan", e => { const d = JSON.parse(e.data); feed(`🔎 rescan: <b class="${d.remaining ? "red" : "grn"}">${d.remaining} left</b> in the working tree`, d.remaining ? "warn" : "ok"); });
     es.addEventListener("report_text", e => feed(esc(JSON.parse(e.data).text).replace(/\*\*(.*?)\*\*/g, "<b>$1</b>"), "say"));
-    es.addEventListener("done", e => { if (!live()) return; stats = JSON.parse(e.data); setLeaks(stats.leaks); });
+    es.addEventListener("done", e => {
+      if (!live()) return;
+      stats = JSON.parse(e.data);
+      setLeaks(stats.leaks);
+      if (!stations.some(s => s.state === "misjudged" || s.state === "fail")) activeId = null;
+      renderShop();
+    });
     es.addEventListener("files", e => { if (!live()) return; renderFiles(JSON.parse(e.data)); });
     es.addEventListener("provider", e => { if (!live()) return; renderProvider(JSON.parse(e.data).rows); });
     es.addEventListener("error", e => { if (e.data) feed("❌ " + esc(JSON.parse(e.data).message), "warn"); });
@@ -758,7 +805,7 @@ $("resetBtn").onclick = async () => {
     if (snap.lie !== undefined) $("lie").checked = !!snap.lie;
     renderFiles(snap);
     renderProvider(snap.provider || []);
-    renderShop();
+    seedStations(snap.provider || []);
     const leaked = (snap.files || []).some(f => String(f.content || "").includes("⟦"))
       || (snap.history || []).some(h => h.status === 200);
     const liveKeys = (snap.provider || []).some(p => p.status === 200);
@@ -809,7 +856,9 @@ $("replay").onclick = async () => {
   stats = cfg.stats || {};
   if (stats.leaks !== undefined) setLeaks(stats.leaks);
   renderFiles(await api("/api/files"));
-  renderProvider(await api("/api/provider"));
+  const prov = await api("/api/provider");
+  renderProvider(prov);
+  seedStations(prov);
   await refreshVault();
   $("feed").innerHTML = '<div class="empty">Grok hasn\'t seen anything yet.</div>';
   go(0);
