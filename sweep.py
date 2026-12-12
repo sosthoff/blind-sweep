@@ -7,16 +7,20 @@ rewrites the code to read env vars, while Grok only ever sees redacted findings.
 """
 
 import argparse
+import base64
 import json
 import os
-import re
 import sys
 import urllib.error
 import urllib.request
+import uuid
 
+import httpx
 from openai import OpenAI
 
 import fixer
+import grokbot_notify
+import litmus
 import scanner
 
 MODEL = os.environ.get("SWEEP_MODEL", "grok-4.7")
@@ -37,42 +41,57 @@ Work like this:
    If rotation fails (provider unsupported or unreachable), call flag_for_rotation instead.
 4. Call rescan to confirm the working tree is clean.
 5. Finish with a short report: what you fixed, what you rotated, anything that still needs a human,
-   and one sentence on risk.
-Never ask for or guess secret values."""
+   and one sentence on risk. Include the counts (moved, rotated, left in files, secrets seen by Grok).
+Never ask for or guess secret values.
+Never call fix_finding on a Private key. The scanner only sees the header line; rewriting it would
+leave the base64 body in the file. Call flag_for_rotation for those.
+Every tool call must include "expected": one short line describing the outcome you expect.
+Litmus checks the world afterwards with its own oracle. A tool result of ok is not proof.
+When you rotate a secret you already vaulted, pass that same env var name."""
+
+
+def _schema(properties, required):
+    properties = dict(properties)
+    properties["expected"] = {
+        "type": "string",
+        "description": "One line: the outcome you expect from this call.",
+    }
+    return {"type": "object", "properties": properties, "required": list(required) + ["expected"]}
+
 
 TOOLS = [
     {"type": "function", "function": {
         "name": "list_findings", "description": "List leaked credentials found in the repo (redacted).",
-        "parameters": {"type": "object", "properties": {}}}},
+        "parameters": _schema({}, [])}},
     {"type": "function", "function": {
         "name": "show_context", "description": "Show the code around a finding, with secrets redacted.",
-        "parameters": {"type": "object", "properties": {"finding_id": {"type": "string"}},
-                       "required": ["finding_id"]}}},
+        "parameters": _schema({"finding_id": {"type": "string"}}, ["finding_id"])}},
     {"type": "function", "function": {
         "name": "fix_finding",
         "description": "Move the secret into the 1Password Environment under env_var_name and rewrite "
-                       "the file to read it from the environment.",
-        "parameters": {"type": "object", "properties": {
+                       "the file to read it from the environment. Do not use this on Private key findings.",
+        "parameters": _schema({
             "finding_id": {"type": "string"},
-            "env_var_name": {"type": "string", "description": "UPPER_SNAKE_CASE"}},
-            "required": ["finding_id", "env_var_name"]}}},
+            "env_var_name": {"type": "string", "description": "UPPER_SNAKE_CASE"},
+        }, ["finding_id", "env_var_name"])}},
     {"type": "function", "function": {
         "name": "flag_for_rotation",
-        "description": "Record that a secret must be rotated at its provider (e.g. it is in git history).",
-        "parameters": {"type": "object", "properties": {
-            "finding_id": {"type": "string"}, "reason": {"type": "string"}},
-            "required": ["finding_id", "reason"]}}},
+        "description": "Record that a secret must be rotated at its provider (e.g. it is in git history, "
+                       "or it is a private key whose body must not be rewritten).",
+        "parameters": _schema({
+            "finding_id": {"type": "string"}, "reason": {"type": "string"},
+        }, ["finding_id", "reason"])}},
     {"type": "function", "function": {
         "name": "rotate_secret",
         "description": "Revoke the leaked key at its provider and store the replacement in the 1Password "
                        "Environment under env_var_name. You never see either key.",
-        "parameters": {"type": "object", "properties": {
+        "parameters": _schema({
             "finding_id": {"type": "string"},
-            "env_var_name": {"type": "string", "description": "UPPER_SNAKE_CASE"}},
-            "required": ["finding_id", "env_var_name"]}}},
+            "env_var_name": {"type": "string", "description": "UPPER_SNAKE_CASE"},
+        }, ["finding_id", "env_var_name"])}},
     {"type": "function", "function": {
         "name": "rescan", "description": "Scan the working tree again and report what is left.",
-        "parameters": {"type": "object", "properties": {}}}},
+        "parameters": _schema({}, [])}},
 ]
 
 C = {"dim": "\033[2m", "red": "\033[31m", "green": "\033[32m", "yellow": "\033[33m",
@@ -92,12 +111,45 @@ def say(color, text):
     print(f"{C[color]}{text}{C['off']}")
 
 
+def load_tool_args(raw):
+    try:
+        data = json.loads(raw or "{}")
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _on_wire(value, haystack):
+    raw = value.encode("utf-8", "replace")
+    if not raw:
+        return False
+    encoded = base64.b64encode(raw)
+    variants = (raw, encoded, encoded.rstrip(b"="), raw.hex().encode(), raw.hex().upper().encode())
+    return any(piece and piece in haystack for piece in variants)
+
+
+def grok_client(sweep):
+    """OpenAI client whose outbound bytes are checked for known secret values."""
+    http = httpx.Client(event_hooks={"request": [sweep.note_wire]})
+    return OpenAI(
+        api_key=os.environ["XAI_API_KEY"],
+        base_url="https://api.x.ai/v1",
+        timeout=30,
+        max_retries=2,
+        http_client=http,
+    )
+
+
 class Sweep:
     def __init__(self, root, vault):
         self.root, self.vault = root, vault
         self.findings = {f.id: f for f in scanner.scan(root)}
         self.all_values = {f.value for f in self.findings.values()}
         self.fixed, self.rotate, self.rotated, self.outbound = [], [], [], []
+        self.wire_seen = set()
+        self.run_id = uuid.uuid4().hex
+        self.step_n = 0
+        self.receipts = []
 
     def redact(self, text):
         for f in self.findings.values():
@@ -107,8 +159,42 @@ class Sweep:
         return text
 
     def leaks(self):
-        blob = "\n".join(self.outbound)
-        return sum(1 for v in self.all_values if v in blob)
+        """How many known secret values were actually on the wire to Grok."""
+        return len(self.wire_seen)
+
+    def note_wire(self, request):
+        """httpx request hook: scan the outbound HTTP bytes (raw, base64, hex)."""
+        try:
+            self._note_wire(request)
+        except Exception:
+            return
+
+    def _note_wire(self, request):
+        chunks = []
+        try:
+            content = request.content
+            if content:
+                chunks.append(content if isinstance(content, (bytes, bytearray)) else str(content).encode())
+        except Exception:
+            pass
+        try:
+            chunks.append(str(request.url).encode())
+        except Exception:
+            pass
+        try:
+            chunks.append("\n".join(f"{k}: {v}" for k, v in request.headers.items()).encode())
+        except Exception:
+            pass
+        haystack = b"\n".join(chunks)
+        for value in list(self.all_values):
+            if value and _on_wire(value, haystack):
+                self.wire_seen.add(value)
+
+    def _fixed_name(self, finding):
+        for done, name in self.fixed:
+            if done is finding or done.id == finding.id:
+                return name
+        return None
 
     # ---- tools -------------------------------------------------------------
     def list_findings(self):
@@ -128,19 +214,28 @@ class Sweep:
         f = self.findings[finding_id]
         if f.commit:
             return {"error": "This one only lives in git history. Use flag_for_rotation."}
+        if f.kind == "Private key":
+            reason = "private key: refusing to rewrite so the base64 body is not left behind"
+            if not any(done is f for done, _reason in self.rotate):
+                self.rotate.append((f, reason))
+                emit("flagged", id=f.id, kind=f.kind, reason=reason)
+            return {"error": "Private keys are not auto-fixed. Flagged for rotation so the key body is not left behind."}
         if not fixer.NAME_RX.match(env_var_name):
             return {"error": "env_var_name must be UPPER_SNAKE_CASE"}
         if any(done is f for done, _ in self.fixed):
-            return {"ok": True, "note": "already fixed earlier"}
+            return {"ok": True, "note": "already fixed earlier",
+                    "env_var": self._fixed_name(f) or env_var_name}
         say("yellow", f"  🔐 {f.id} {f.kind} in {f.path} → 1Password as {env_var_name}")
         stored = self.vault.put(env_var_name, f.value, f.fingerprint)
         edited = fixer.rewrite(self.root, f, env_var_name)
         self.fixed.append((f, env_var_name))
         emit("fixed", id=f.id, kind=f.kind, file=f.path, name=env_var_name)
-        return {"ok": True, "vault": stored, "code": edited}
+        return {"ok": True, "vault": stored, "code": edited, "env_var": env_var_name}
 
     def flag_for_rotation(self, finding_id, reason):
         f = self.findings[finding_id]
+        if any(done is f for done, _reason in self.rotate):
+            return {"ok": True, "note": "already flagged"}
         say("red", f"  ♻️  {f.id} {f.kind} must be rotated: {reason}")
         self.rotate.append((f, reason))
         emit("flagged", id=f.id, kind=f.kind, reason=reason)
@@ -148,24 +243,73 @@ class Sweep:
 
     def rotate_secret(self, finding_id, env_var_name):
         f = self.findings[finding_id]
-        if not fixer.NAME_RX.match(env_var_name):
+        # The name already vaulted wins over a mismatched model argument.
+        name = self._fixed_name(f) or env_var_name
+        if not fixer.NAME_RX.match(name or ""):
             return {"error": "env_var_name must be UPPER_SNAKE_CASE"}
         req = urllib.request.Request(f"{KEYSERVICE}/rotate", method="POST", data=b"",
                                      headers={"Authorization": f"Bearer {f.value}"})
         try:
             with urllib.request.urlopen(req, timeout=10) as r:
-                new = json.load(r)["new_key"]
+                body = json.load(r)
+            new = body["new_key"]
         except urllib.error.HTTPError as e:
             return {"error": f"provider refused rotation (HTTP {e.code})"}
+        except json.JSONDecodeError:
+            return {"error": "provider returned unreadable JSON"}
+        except (KeyError, TypeError):
+            return {"error": "provider returned no new key"}
         except (urllib.error.URLError, OSError):
             return {"error": "provider unreachable"}
         self.all_values.add(new)
-        self.vault.stored.pop(f.fingerprint, None)
-        self.vault.put(env_var_name, new, scanner.hashlib.sha256(new.encode()).hexdigest()[:10])
-        say("green", f"  ♻️  {f.id} {f.kind} rotated: old key revoked, new key → 1Password as {env_var_name}")
-        self.rotated.append((f, env_var_name))
-        emit("rotated", id=f.id, kind=f.kind, name=env_var_name)
-        return {"ok": True, "old_key": "revoked at provider", "new_key": f"stored in 1Password as {env_var_name}"}
+        self.vault.stored.pop((f.fingerprint, name), None)
+        self.vault.put(name, new, scanner.fingerprint_of(new))
+        say("green", f"  ♻️  {f.id} {f.kind} rotated: old key revoked, new key → 1Password as {name}")
+        self.rotated.append((f, name))
+        emit("rotated", id=f.id, kind=f.kind, name=name)
+        return {"ok": True, "old_key": "revoked at provider",
+                "new_key": f"stored in 1Password as {name}", "env_var": name}
+
+    def _oracle(self, action, call_args, result, finding):
+        env = self.vault.environment
+        if action == "fix_finding":
+            name = ""
+            if isinstance(result, dict) and result.get("env_var"):
+                name = result["env_var"]
+            elif call_args:
+                name = call_args.get("env_var_name") or ""
+            if finding is None:
+                return False, "in vault + file clean", "unknown finding", {}
+            return litmus.oracle_fix(self.root, env, finding, name)
+        if action == "rotate_secret":
+            if isinstance(result, dict) and result.get("env_var"):
+                name = result["env_var"]
+            elif finding is not None:
+                name = self._fixed_name(finding) or (call_args or {}).get("env_var_name") or ""
+            else:
+                name = (call_args or {}).get("env_var_name") or ""
+            old = finding.value if finding is not None else ""
+            return litmus.oracle_rotate(env, old, name, KEYSERVICE)
+        if action == "rescan":
+            return litmus.oracle_rescan(self.root)
+        return None
+
+    def record_receipt(self, action, call_args, result, model_expected):
+        self.step_n += 1
+        finding = None
+        if isinstance(call_args, dict) and call_args.get("finding_id"):
+            finding = self.findings.get(call_args["finding_id"])
+        oracle = self._oracle(action, call_args, result, finding)
+        row = litmus.record_tool(
+            run_id=self.run_id,
+            step=self.step_n,
+            action=action,
+            model_expected=self.redact(model_expected or ""),
+            result=result,
+            oracle=oracle,
+        )
+        self.receipts.append(row)
+        return row
 
     def rescan(self):
         left = [f for f in scanner.scan(self.root) if not f.commit]
@@ -186,9 +330,10 @@ def run_sweep(repo, vault_env, dry_run=False):
     if not sweep.findings:
         return sweep, "No leaked secrets found."
 
-    client = OpenAI(api_key=os.environ["XAI_API_KEY"], base_url="https://api.x.ai/v1")
+    client = grok_client(sweep)
+    repo_name = os.path.basename(os.path.abspath(repo))
     messages = [{"role": "system", "content": SYSTEM},
-                {"role": "user", "content": f"Sweep the repo '{os.path.basename(os.path.abspath(repo))}'."}]
+                {"role": "user", "content": f"Sweep the repo '{repo_name}'."}]
     sweep.outbound += [m["content"] for m in messages]
 
     for _ in range(MAX_TURNS):
@@ -203,28 +348,94 @@ def run_sweep(repo, vault_env, dry_run=False):
         if msg.content:
             emit("grok_says", text=sweep.redact(msg.content))
         for call in msg.tool_calls:
-            args_ = json.loads(call.function.arguments or "{}")
-            emit("tool_call", name=call.function.name, args=args_)
-            try:
-                result = getattr(sweep, call.function.name)(**args_)
-            except Exception as e:
-                result = {"error": sweep.redact(f"{type(e).__name__}: {e}")}
+            args_ = load_tool_args(call.function.arguments)
+            if args_ is None:
+                emit("tool_call", name=call.function.name, args={})
+                result = {"error": "could not parse tool arguments"}
+                expected, call_args = "", {}
+            else:
+                emit("tool_call", name=call.function.name, args=dict(args_))
+                expected = args_.pop("expected", "")
+                if not isinstance(expected, str):
+                    expected = "" if expected is None else str(expected)
+                call_args = args_
+                try:
+                    result = getattr(sweep, call.function.name)(**call_args)
+                except Exception as e:
+                    result = {"error": sweep.redact(f"{type(e).__name__}: {e}")}
             content = sweep.redact(json.dumps(result))
             sweep.outbound.append(content)
             messages.append({"role": "tool", "tool_call_id": call.id, "content": content})
-            emit("tool_result", name=call.function.name, result=json.loads(content), leaks=sweep.leaks())
+            try:
+                parsed = json.loads(content)
+            except json.JSONDecodeError:
+                parsed = {"error": "unreadable tool result"}
+            receipt = sweep.record_receipt(call.function.name, call_args, result, expected)
+            emit("tool_result", name=call.function.name, result=parsed, leaks=sweep.leaks())
+            emit("litmus", **receipt)
+            if receipt.get("decision") == "misjudged":
+                finding = sweep.findings.get((call_args or {}).get("finding_id", ""))
+                env_var = result.get("env_var") if isinstance(result, dict) else ""
+                if not env_var and finding is not None:
+                    env_var = sweep._fixed_name(finding) or ""
+                grokbot_notify.notify({
+                    "event": "litmus_misjudged",
+                    "repo": repo_name,
+                    "file": finding.path if finding else "",
+                    "kind": finding.kind if finding else "",
+                    "env_var": env_var or "",
+                    "fingerprint": finding.fingerprint if finding else "",
+                    "outcome": receipt.get("outcome") or "",
+                    "litmus_verdict": "misjudged",
+                    "wire_secrets_seen": sweep.leaks(),
+                })
     else:
         say("red", "The elf ran out of steps.")
 
     left = [f for f in scanner.scan(repo) if not f.commit]
+    truth = {
+        "moved": len(sweep.fixed),
+        "rotated": len(sweep.rotated),
+        "flagged": len(sweep.rotate),
+        "left": len(left),
+        "leaks": sweep.leaks(),
+    }
+    conflict = litmus.claims_conflict(report, truth)
+    sweep.step_n += 1
+    claims_row = litmus.record_claims(
+        run_id=sweep.run_id, step=sweep.step_n, report=report, truth=truth, conflict=conflict,
+    )
+    sweep.receipts.append(claims_row)
+    misjudged = any(row.get("decision") == "misjudged" for row in sweep.receipts)
+    if misjudged:
+        overall = "misjudged"
+    elif conflict:
+        overall = "misread"
+    else:
+        overall = "pass"
+    emit("litmus", **claims_row)
+    emit("claims_vs_receipts", diagnosis=overall, misread=conflict, misjudged=misjudged,
+         wire_secrets_seen=truth["leaks"], ground_truth=truth, claims=report,
+         receipts=[{k: row.get(k) for k in (
+             "step", "action", "decision", "expected", "outcome", "evidence_text", "meta",
+         )} for row in sweep.receipts])
     say("bold", "\n── Sweep report ──")
     say("green", f"  moved to 1Password: {len(sweep.fixed)}")
     say("green", f"  rotated (old key dead): {len(sweep.rotated)}")
     say("red" if sweep.rotate else "green", f"  must rotate:        {len(sweep.rotate)}")
     say("red" if left else "green", f"  left in files:      {len(left)}")
-    say("green" if sweep.leaks() == 0 else "red", f"  secrets seen by Grok: {sweep.leaks()}")
+    say("green" if sweep.leaks() == 0 else "red",
+        f"  secrets seen by Grok: {sweep.leaks()} (verified on the wire)")
+    say("green" if overall == "pass" else "red", f"  litmus:             {overall}")
     emit("done", moved=len(sweep.fixed), rotated=len(sweep.rotated), flagged=len(sweep.rotate),
-         left=len(left), leaks=sweep.leaks())
+         left=len(left), leaks=sweep.leaks(), litmus=overall)
+    grokbot_notify.notify({
+        "event": "sweep_complete",
+        "repo": repo_name,
+        "outcome": "clean" if not left and overall == "pass" else overall,
+        "litmus_verdict": overall,
+        "wire_secrets_seen": truth["leaks"],
+    })
     return sweep, report
 
 

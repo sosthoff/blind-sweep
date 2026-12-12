@@ -11,7 +11,30 @@ from pathlib import Path
 
 HOME = Path(__file__).resolve().parent
 COMMAND = f'"{HOME / ".venv" / "bin" / "python"}" "{HOME / "guard_agent.py"}"'
-MATCHER = "Read|NotebookRead|Grep|Bash|Write|Edit|MultiEdit|NotebookEdit"
+MATCHER = "Read|NotebookRead|Grep|Glob|Bash|Write|Edit|MultiEdit|NotebookEdit"
+PERMS_DENY = "Read(./.env*)"
+
+
+def _ensure(settings):
+    """Install the hook, keep the matcher current, and deny Read of .env* in Claude Code."""
+    pre = settings.setdefault("hooks", {}).setdefault("PreToolUse", [])
+    found = False
+    for entry in pre:
+        for hook in entry.get("hooks", []):
+            if hook.get("command") == COMMAND:
+                found = True
+                entry["matcher"] = MATCHER
+    if not found:
+        pre.append({"matcher": MATCHER, "hooks": [{"type": "command", "command": COMMAND}]})
+    perms = settings.setdefault("permissions", {})
+    if isinstance(perms, dict):
+        deny = perms.get("deny")
+        if not isinstance(deny, list):
+            deny = []
+            perms["deny"] = deny
+        if PERMS_DENY not in deny:
+            deny.append(PERMS_DENY)
+    return found
 
 
 def main():
@@ -20,14 +43,10 @@ def main():
     target = Path.home() if sys.argv[1] == "--user" else Path(sys.argv[1]).resolve()
     settings_path = target / ".claude" / "settings.json"
     settings = json.loads(settings_path.read_text()) if settings_path.exists() else {}
-    pre = settings.setdefault("hooks", {}).setdefault("PreToolUse", [])
-    if any(h.get("command") == COMMAND for entry in pre for h in entry.get("hooks", [])):
-        print(f"Agent guard already installed in {settings_path}")
-        return
-    pre.append({"matcher": MATCHER, "hooks": [{"type": "command", "command": COMMAND}]})
+    already = _ensure(settings)
     settings_path.parent.mkdir(parents=True, exist_ok=True)
     settings_path.write_text(json.dumps(settings, indent=2) + "\n")
-    print(f"Agent guard installed in {settings_path}")
+    print(f"Agent guard {'already installed' if already else 'installed'} in {settings_path}")
 
 
 if __name__ == "__main__":

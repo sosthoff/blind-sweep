@@ -3,5 +3,13 @@
 BLIND_SWEEP_HOME="${BLIND_SWEEP_HOME:-__BLIND_SWEEP_HOME__}"
 "$BLIND_SWEEP_HOME/.venv/bin/python" "$BLIND_SWEEP_HOME/guard_commit.py" || exit 1
 # Chain to the repo's own pre-commit hook, so a global install doesn't silently disable it.
+# Compare realpaths: a symlink or a relative git-dir makes $0 and the repo hook look
+# different even when they are the same file, and a string compare would re-exec forever.
 repo_hook="$(git rev-parse --git-dir)/hooks/pre-commit"
-if [ -x "$repo_hook" ] && [ "$repo_hook" != "$0" ]; then exec "$repo_hook" "$@"; fi
+if [ -x "$repo_hook" ]; then
+  self_real="$(realpath "$0" 2>/dev/null || true)"
+  hook_real="$(realpath "$repo_hook" 2>/dev/null || true)"
+  if [ -n "$self_real" ] && [ -n "$hook_real" ] && [ "$self_real" != "$hook_real" ]; then
+    exec "$repo_hook" "$@"
+  fi
+fi

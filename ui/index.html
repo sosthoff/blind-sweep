@@ -120,6 +120,27 @@
   .stat .t { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .07em; margin-top: 6px; }
   .stat.hero { background: var(--green-bg); border-color: rgba(61,220,151,.4); } .stat.hero .v { color: var(--green); }
 
+  .sweep-layout { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(156px, 210px); }
+  #stageCols { height: 100%; min-height: 0; }
+  .litmus-row { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 14px; min-height: 0; }
+  .litmus-foot { display: flex; justify-content: space-between; gap: 12px; padding: 8px 14px;
+                 border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+  .receipt { padding: 8px 10px; border-radius: 9px; background: var(--panel2); margin-bottom: 7px; cursor: pointer; }
+  .receipt.on { outline: 1px solid var(--gold); }
+  .receipt .what { display: flex; gap: 8px; align-items: center; }
+  .receipt .sub { color: var(--muted); font: 12px var(--mono); margin-top: 4px; }
+  h2 button.ghost, h2 label.lie { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 600; }
+  h2 button.ghost { padding: 4px 10px; font-size: 12px; }
+  label.lie { color: var(--gold); font-size: 12px; display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .tree-body { display: grid; place-items: center; gap: 4px; }
+  .tree-key { color: var(--muted); font-size: 11px; text-align: center; margin: 0; }
+  #tree { width: 132px; height: auto; }
+  .bulb { cursor: pointer; }
+  .bulb.pass circle { fill: #ffcc66; filter: drop-shadow(0 0 3px #ffb703); }
+  .bulb.fail circle { fill: #ff3344; animation: flicker .5s steps(2, end) infinite; }
+  .bulb.on circle { stroke: #fff; stroke-width: 1.2; }
+  @keyframes flicker { 50% { opacity: .2; } }
+
   footer { padding: 10px 28px 14px; color: var(--muted); font-size: 12px; display: flex; gap: 16px; }
   @keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @keyframes dots { from { width: 0; } to { width: 1em; } }
@@ -148,7 +169,8 @@
   </div>
 
   <!-- Steps 1-2: repo / grok / vault -->
-  <section class="stage grid3" id="stageMain">
+  <section class="stage sweep-layout" id="stageMain">
+    <div class="stage grid3" id="stageCols">
     <div class="panel">
       <h2>📁 Workshop repo <span class="pill red" id="leakCount"></span></h2>
       <div class="tabs" id="tabs"></div>
@@ -165,8 +187,35 @@
         <div class="body" id="vault"><div class="empty">Secrets the elf moves land here, concealed.</div></div>
       </div>
       <div class="panel">
-        <h2>🎄 North Pole Cloud · leaked keys</h2>
+        <h2>🎄 North Pole Cloud
+          <label class="lie" title="Rotation returns a new key and leaves the old one live"><input type="checkbox" id="lie"> Lying provider</label>
+        </h2>
         <div class="body" id="provider"></div>
+      </div>
+    </div>
+    </div>
+    <div class="litmus-row">
+      <div class="panel">
+        <h2>Litmus receipts <button class="ghost" id="replay" type="button">Replay</button></h2>
+        <div class="body" id="receipts"><div class="empty">No receipts yet. Each tool call gets an independent oracle.</div></div>
+        <div class="litmus-foot">
+          <span id="claimsFoot">Claims vs receipts: —</span>
+          <span id="wireFoot">Verified on the wire: 0 secrets</span>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Tree</h2>
+        <div class="body tree-body">
+          <svg id="tree" viewBox="0 0 120 168" role="img" aria-label="Litmus status tree">
+            <polygon points="60,22 98,72 22,72" fill="#1f7a40"/>
+            <polygon points="60,52 108,112 12,112" fill="#176636"/>
+            <polygon points="60,82 114,148 6,148" fill="#0f4e28"/>
+            <rect x="52" y="148" width="16" height="16" rx="2" fill="#6b3a1a"/>
+            <polygon id="star" points="60,2 63.2,10.2 72,10.6 65.2,16 67.4,24.6 60,19.8 52.6,24.6 54.8,16 48,10.6 56.8,10.2" fill="#46506a"/>
+            <g id="bulbs"></g>
+          </svg>
+          <p class="tree-key">warm bulb pass · red flicker fail</p>
+        </div>
       </div>
     </div>
   </section>
@@ -206,6 +255,7 @@ const STEPS = [
   { key: "scale", title: "Every repo", say: "One more thing: every repo you own.<small>Scanned locally; only redacted findings ever leave the machine.</small>", btn: "▶ Scan my GitHub" },
 ];
 let step = 0, files = [], current = null, stats = {}, done = new Set(), busy = false, vaultNames = new Set();
+let receipts = [], selected = -1, wireSecrets = 0, vaultName = "";
 
 function renderNav() {
   $("nav").innerHTML = STEPS.map((s, i) =>
@@ -238,7 +288,10 @@ function renderFiles(data) {
   const tracked = new Set(data.tracked || []);
   const leaky = f => f.content.includes("⟦");
   if (!current || !files.find(f => f.path === current)) current = (files.find(f => f.path === "app.py") || files.find(leaky) || files[0] || {}).path;
-  const liveHist = data.history.filter(h => h.live);
+  const H = data.history || [];
+  const liveHist = H.filter(h => h.status === 200);
+  const revokedHist = H.filter(h => h.status === 401);
+  const errHist = H.filter(h => h.status !== 200 && h.status !== 401);
   const n = files.filter(leaky).reduce((a, f) => a + (f.content.match(/⟦/g) || []).length, 0) + liveHist.length;
   $("leakCount").textContent = n ? `${n} leaked` : "clean";
   $("leakCount").className = "pill " + (n ? "red" : "green");
@@ -247,10 +300,11 @@ function renderFiles(data) {
   document.querySelectorAll(".tab").forEach(el => el.onclick = () => { current = el.dataset.p; renderFiles(data); });
   const f = files.find(x => x.path === current);
   $("code").innerHTML = f ? highlight(f.content) : "";
-  const H = data.history;
   $("history").innerHTML = !H.length ? "" : liveHist.length
     ? `<div class="history">🕰️ <b>${liveHist.length}</b> live secret${liveHist.length > 1 ? "s" : ""} in git history (${esc([...new Set(liveHist.map(h => h.kind))].join(", "))}). Editing files can't remove ${liveHist.length > 1 ? "them" : "it"}: only rotation can.</div>`
-    : `<div class="history ok">🕰️ ${H.length} old secret${H.length > 1 ? "s" : ""} still in git history, all <b>revoked</b>: worthless to anyone who finds them.</div>`;
+    : errHist.length
+    ? `<div class="history">🕰️ Provider error checking ${errHist.length} history secret${errHist.length > 1 ? "s" : ""}.</div>`
+    : `<div class="history ok">🕰️ ${revokedHist.length} old secret${revokedHist.length > 1 ? "s" : ""} still in git history, all <b>revoked</b>: worthless to anyone who finds them.</div>`;
 }
 function highlight(text) {
   return text.split("\n").map((line, i) => {
@@ -262,21 +316,25 @@ function highlight(text) {
 }
 
 /* ---------- provider + vault ---------- */
+function providerPill(status) {
+  if (status === 200) return '<span class="pill red">200 · LIVE</span>';
+  if (status === 401) return '<span class="pill green">401 · REVOKED</span>';
+  return '<span class="pill gray">provider error</span>';
+}
 function renderProvider(rows) {
   $("provider").innerHTML = rows.length ? rows.map(r => `
     <div class="row"><div class="grow"><div class="name">${esc(r.preview)}</div><div class="sub">${esc(r.kind)}</div></div>
-    ${r.status === 200 ? '<span class="pill red">200 · LIVE</span>' : '<span class="pill green">401 · REVOKED</span>'}</div>`).join("")
+    ${providerPill(r.status)}</div>`).join("")
     : '<div class="empty">No leaked keys.</div>';
 }
-function addVault(name, how) {
-  const fresh = !vaultNames.has(name);
-  vaultNames.add(name);
-  if ($("vault").querySelector(".empty")) $("vault").innerHTML = "";
-  let el = $("v-" + name);
-  if (!el) { el = document.createElement("div"); el.className = "row"; el.id = "v-" + name; $("vault").appendChild(el); }
-  el.innerHTML = `<span>🔒</span><div class="grow"><div class="name">${esc(name)}</div><div class="sub">concealed · ${esc(how)}</div></div><span class="pill blue">••••••</span>`;
-  if (!fresh) { el.style.animation = "none"; el.offsetHeight; el.style.animation = ""; }
-  $("vaultCount").textContent = `${vaultNames.size} secret${vaultNames.size === 1 ? "" : "s"}`;
+async function refreshVault() {
+  const v = await api("/api/vault");
+  const names = v.names || [];
+  vaultNames = new Set(names);
+  $("vault").innerHTML = names.length ? names.map(name =>
+    `<div class="row"><span>🔒</span><div class="grow"><div class="name">${esc(name)}</div><div class="sub">1Password Environment</div></div><span class="pill blue">••••••</span></div>`).join("")
+    : '<div class="empty">Secrets the elf moves land here, concealed.</div>';
+  $("vaultCount").textContent = `${names.length} secret${names.length === 1 ? "" : "s"}`;
 }
 
 /* ---------- grok feed ---------- */
@@ -296,12 +354,78 @@ function thinking() {
 function setLeaks(n) {
   $("leaks").textContent = n;
   $("meter").classList.toggle("bad", n > 0);
+  wireSecrets = n;
+  $("wireFoot").textContent = "Verified on the wire: " + n + " secrets";
+  renderTree();
+}
+function bulbSpots(n) {
+  const pts = [];
+  if (!n) return pts;
+  const rows = Math.ceil((Math.sqrt(8 * n + 1) - 1) / 2);
+  let left = n;
+  for (let r = 0; r < rows && left > 0; r++) {
+    const count = Math.min(r + 1, left);
+    const t = (r + 1) / (rows + 0.15);
+    const y = 30 + t * 110;
+    const half = 8 + t * 44;
+    for (let c = 0; c < count; c++) pts.push([60 - half + (2 * half) * ((c + 1) / (count + 1)), y]);
+    left -= count;
+  }
+  return pts;
+}
+function renderTree() {
+  const g = $("bulbs");
+  if (!g) return;
+  const pts = bulbSpots(receipts.length);
+  const radius = receipts.length > 12 ? 3.1 : 4.2;
+  g.innerHTML = pts.map((p, i) => {
+    const bad = receipts[i].decision !== "pass";
+    const crack = bad ? `<path d="M${p[0] - 2} ${p[1] - 2} l4 4 M${p[0] + 2} ${p[1] - 2} l-4 4" stroke="#fff" stroke-width="0.7"/>` : "";
+    return `<g class="bulb ${bad ? "fail" : "pass"} ${i === selected ? "on" : ""}" data-i="${i}"><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${radius}"/>${crack}</g>`;
+  }).join("");
+  g.querySelectorAll(".bulb").forEach(el => el.onclick = () => selectReceipt(+el.dataset.i));
+  const starOn = wireSecrets === 0 && receipts.length > 0 && receipts.every(r => r.decision === "pass");
+  $("star").setAttribute("fill", starOn ? "#ffe08a" : "#46506a");
+  $("star").style.filter = starOn ? "drop-shadow(0 0 4px #ffe08a)" : "none";
+}
+function selectReceipt(i) {
+  selected = i;
+  document.querySelectorAll(".receipt").forEach(el => el.classList.toggle("on", +el.dataset.i === i));
+  renderTree();
+  document.getElementById("rc-" + i)?.scrollIntoView({ block: "nearest" });
+}
+function renderReceipts() {
+  const el = $("receipts");
+  if (!receipts.length) {
+    el.innerHTML = '<div class="empty">No receipts yet. Each tool call gets an independent oracle.</div>';
+    renderTree();
+    return;
+  }
+  el.innerHTML = receipts.map((r, i) => {
+    const exp = (r.meta && r.meta.oracle_expected) || r.expected || "—";
+    const got = (r.meta && r.meta.oracle_actual) || r.outcome || "—";
+    const bad = r.decision !== "pass";
+    return `<div class="receipt ${i === selected ? "on" : ""}" id="rc-${i}" data-i="${i}">
+      <div class="what"><span class="pill ${bad ? "red" : "green"}">${esc(r.decision)}</span><span class="name">${esc(r.action || "")}</span></div>
+      <div class="sub">${esc(exp)} → ${esc(got)}</div></div>`;
+  }).join("");
+  el.querySelectorAll(".receipt").forEach(node => node.onclick = () => selectReceipt(+node.dataset.i));
+  renderTree();
+}
+function showClaims(d) {
+  const human = d.diagnosis === "misjudged" ? " · flagged for a human" : "";
+  $("claimsFoot").textContent = "Claims vs receipts: " + (d.diagnosis || "—") + human;
+  if (d.wire_secrets_seen !== undefined) setLeaks(d.wire_secrets_seen);
+  else renderTree();
 }
 const fmtArgs = a => Object.entries(a).map(([k, v]) => `<span class="k">${esc(k)}=</span>${esc(JSON.stringify(v))}`).join(", ");
 
 function runSweep() {
   return new Promise(resolve => {
     $("feed").innerHTML = "";
+    receipts = []; selected = -1;
+    $("claimsFoot").textContent = "Claims vs receipts: —";
+    renderReceipts();
     const es = new EventSource("/api/sweep");
     es.addEventListener("start", e => {
       const { findings } = JSON.parse(e.data);
@@ -317,16 +441,18 @@ function runSweep() {
       if (d.name !== "list_findings") feed(`<span class="fn">${esc(d.name)}</span>(${fmtArgs(d.args)})`, "call");
     });
     es.addEventListener("tool_result", e => setLeaks(JSON.parse(e.data).leaks));
+    es.addEventListener("litmus", e => { receipts.push(JSON.parse(e.data)); renderReceipts(); });
+    es.addEventListener("claims_vs_receipts", e => showClaims(JSON.parse(e.data)));
     es.addEventListener("fixed", async e => {
       const d = JSON.parse(e.data);
       feed(`🔐 <b>${esc(d.id)}</b> ${esc(d.kind)} → 1Password as <span class="grn">${esc(d.name)}</span>`, "ok");
-      addVault(d.name, "moved from " + d.file);
+      await refreshVault();
       renderFiles(await api("/api/files"));
     });
     es.addEventListener("rotated", async e => {
       const d = JSON.parse(e.data);
       feed(`♻️ <b>${esc(d.id)}</b> ${esc(d.kind)} rotated: old key revoked, new key → <span class="grn">${esc(d.name)}</span>`, "ok");
-      addVault(d.name, "rotated · new value nobody has seen");
+      await refreshVault();
       renderProvider(await api("/api/provider"));
     });
     es.addEventListener("flagged", e => { const d = JSON.parse(e.data); feed(`⚠️ <b>${esc(d.id)}</b> needs a human: ${esc(d.reason)}`, "warn"); });
@@ -345,8 +471,9 @@ function runSweep() {
 async function runApp() {
   const r = await post("/api/app");
   const ok = t => /running/.test(t);
+  const envName = r.vault || vaultName || "(vault)";
   $("without").textContent = "$ python app.py\n" + r.without;
-  $("with").textContent = "$ op run --environment blind-sweep-demo -- python app.py\n" + r.with;
+  $("with").textContent = "$ op run --environment " + envName + " -- python app.py\n" + r.with;
   $("withoutBig").textContent = ok(r.without) ? "Running" : "BROKEN: no secrets in the code";
   $("withoutBig").className = "big " + (ok(r.without) ? "green" : "red");
   $("withBig").textContent = ok(r.with) ? "Running on brand-new keys" : "BROKEN";
@@ -360,7 +487,7 @@ async function runCommit() {
     <div class="sub" style="color:var(--muted);margin:12px 0 6px">$ git commit -m "Add billing"</div><div class="term">${esc(r.log)}</div>
     <div class="big ${r.ok ? "green" : "red"}">${r.ok ? "✅ Commit healed" : "✋ Commit blocked"}</div>
     <div class="sub" style="color:var(--muted);margin-bottom:6px">What actually got committed:</div><div class="term">${highlight(r.committed)}</div>`;
-  if (r.ok) addVault("BILLING_API_KEY", "caught at commit time");
+  await refreshVault();
 }
 async function runAgent() {
   $("agent").innerHTML = "";
@@ -407,8 +534,11 @@ $("resetBtn").onclick = async () => {
   if (busy) return;
   busy = true; $("resetBtn").disabled = true;
   const r = await post("/api/reset");
-  stats = {}; done = new Set(); vaultNames = new Set(); setLeaks(0);
-  $("vault").innerHTML = '<div class="empty">Secrets the elf moves land here, concealed.</div>'; $("vaultCount").textContent = "0 secrets";
+  stats = {}; done = new Set(); receipts = []; selected = -1;
+  $("claimsFoot").textContent = "Claims vs receipts: —";
+  setLeaks(0);
+  renderReceipts();
+  await refreshVault();
   $("feed").innerHTML = '<div class="empty">Fresh leaky repo ready. Grok hasn\'t seen anything yet.</div>';
   ["without", "with", "repos"].forEach(id => $(id).textContent = "");
   ["withoutBig", "withBig"].forEach(id => { $(id).textContent = "—"; $(id).className = "big"; });
@@ -418,13 +548,34 @@ $("resetBtn").onclick = async () => {
   busy = false; $("resetBtn").disabled = false; go(0);
 };
 
+$("lie").onchange = async () => {
+  const r = await api("/api/lie", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ lie: $("lie").checked }) });
+  $("lie").checked = !!r.lie;
+};
+$("replay").onclick = async () => {
+  const data = await api("/api/litmus");
+  receipts = data.rows || [];
+  selected = -1;
+  const last = [...receipts].reverse().find(r => r.action === "claims_vs_receipts");
+  if (last) {
+    const mis = receipts.some(r => r.decision === "misjudged");
+    showClaims({ diagnosis: mis ? "misjudged" : last.decision,
+      wire_secrets_seen: last.meta && last.meta.wire_secrets_seen });
+  }
+  renderReceipts();
+};
+
 (async () => {
   const cfg = await api("/api/config");
   $("model").textContent = cfg.model;
+  vaultName = cfg.vault_name || "";
+  $("lie").checked = !!cfg.lie;
   stats = cfg.stats || {};
   if (stats.leaks !== undefined) setLeaks(stats.leaks);
   renderFiles(await api("/api/files"));
   renderProvider(await api("/api/provider"));
+  await refreshVault();
   $("feed").innerHTML = '<div class="empty">Grok hasn\'t seen anything yet.</div>';
   go(0);
 })();

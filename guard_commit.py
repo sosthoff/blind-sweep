@@ -7,6 +7,7 @@ is rewritten to read an env var, and the fix is re-staged. With
 Bypass (not recommended): git commit --no-verify
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -14,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fixer  # noqa: E402
+import grokbot_notify  # noqa: E402
 import scanner  # noqa: E402
 
 RED, GREEN, YELLOW, DIM, OFF = "\033[31m", "\033[32m", "\033[33m", "\033[2m", "\033[0m"
@@ -68,7 +70,21 @@ def main():
             return 1
 
     vault = fixer.Vault(vault_env)
+    blocked_key = False
     for f in findings:
+        if f.kind == "Private key":
+            print(f"{RED}✋ {f.path}:{f.line} private key is not auto-fixed "
+                  f"(the key body would be left behind).{OFF}")
+            grokbot_notify.notify({
+                "event": "commit_guard_fix",
+                "repo": os.path.basename(root),
+                "file": f.path,
+                "kind": f.kind,
+                "fingerprint": f.fingerprint,
+                "outcome": "blocked",
+            })
+            blocked_key = True
+            continue
         name = env_name(f)
         try:
             vault.put(name, f.value, f.fingerprint)
@@ -82,6 +98,19 @@ def main():
         if Path(root, ".gitignore").exists():
             git("add", ".gitignore")
         print(f"{GREEN}   🔐 {f.kind} → 1Password as {name}; {done}{OFF}")
+        grokbot_notify.notify({
+            "event": "commit_guard_fix",
+            "repo": os.path.basename(root),
+            "file": f.path,
+            "kind": f.kind,
+            "env_var": name,
+            "fingerprint": f.fingerprint,
+            "outcome": "fixed",
+        })
+
+    if blocked_key:
+        print(f"{RED}✋ Commit blocked. Rotate private keys by hand; the body is still in the file.{OFF}")
+        return 1
 
     print(f"{GREEN}✅ Commit healed: no secrets will be committed. Run your app with op run.{OFF}")
     return 0

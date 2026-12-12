@@ -5,3 +5,5 @@ workshop/
 *.env
 .DS_Store
 demo/.keyservice.json
+demo/.keyservice.*.tmp
+runs/

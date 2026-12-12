@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "demo")]
 import guard_agent  # noqa: E402
 import keyservice  # noqa: E402
+import litmus  # noqa: E402
 import scanner  # noqa: E402
 import sweep  # noqa: E402
 
@@ -58,8 +59,13 @@ def files_view():
         for v in values:
             text = text.replace(v, f"⟦{mask(v)}⟧")
         out.append({"path": str(rel), "content": text})
-    history = [{"path": f.path, "commit": f.commit[:7], "kind": f.kind, "live": key_status(f.value) == 200}
-               for f in findings if f.commit]
+    history = []
+    for f in findings:
+        if not f.commit:
+            continue
+        status = key_status(f.value)
+        history.append({"path": f.path, "commit": f.commit[:7], "kind": f.kind,
+                        "status": status, "live": status == 200})
     tracked, _ = sh(["git", "ls-files"], cwd=WORKSHOP)
     return {"files": out, "history": history, "tracked": tracked.splitlines()}
 
@@ -81,13 +87,16 @@ def reset():
     out, _ = sh([PY, str(ROOT / "demo" / "make_workshop.py")])
     STATE["leaked"] = {f.id: (f.kind, f.value) for f in scanner.scan(WORKSHOP)}
     STATE["stats"] = {}
+    log = litmus.log_path()
+    if log.exists():
+        log.unlink()
     return {"log": out, **files_view(), "provider": provider_status()}
 
 
 def run_app():
     plain, _ = sh(["python3", "app.py"], cwd=WORKSHOP, clean=True)
     vaulted, _ = sh(["op", "run", "--environment", STATE["vault"], "--", "python3", "app.py"], cwd=WORKSHOP, clean=True)
-    return {"without": plain, "with": vaulted}
+    return {"without": plain, "with": vaulted, "vault": STATE["vault"]}
 
 
 def commit_guard():
@@ -138,6 +147,31 @@ def repos(limit):
     return {"log": out}
 
 
+def provider_lie():
+    try:
+        with urlopen(f"http://127.0.0.1:{keyservice.PORT}/status", timeout=3) as r:
+            return {"lie": bool(json.load(r).get("lie"))}
+    except Exception:
+        return {"lie": keyservice.lying()}
+
+
+def set_provider_lie(body):
+    if not isinstance(body, dict):
+        body = {}
+    payload = {"lie": bool(body["lie"])} if "lie" in body else {}
+    req = Request(
+        f"http://127.0.0.1:{keyservice.PORT}/lie",
+        data=json.dumps(payload).encode(),
+        method="POST",
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urlopen(req, timeout=3) as r:
+            return json.load(r)
+    except Exception as e:
+        return {"lie": keyservice.lying(), "error": type(e).__name__}
+
+
 class Handler(BaseHTTPRequestHandler):
     def _json(self, body, code=200):
         data = json.dumps(body).encode()
@@ -156,8 +190,10 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return self.wfile.write(data)
         routes = {"/api/files": files_view, "/api/provider": provider_status, "/api/vault": vault_names,
-                  "/api/config": lambda: {"vault": bool(STATE["vault"]), "grok": bool(os.environ.get("XAI_API_KEY")),
-                                          "model": sweep.MODEL, "stats": STATE["stats"]}}
+                  "/api/litmus": lambda: {"rows": litmus.read_rows()},
+                  "/api/config": lambda: {"vault": bool(STATE["vault"]), "vault_name": STATE["vault"],
+                                          "grok": bool(os.environ.get("XAI_API_KEY")),
+                                          "model": sweep.MODEL, "stats": STATE["stats"], **provider_lie()}}
         if path in routes:
             return self._json(routes[path]())
         if path == "/api/sweep":
@@ -166,6 +202,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0]
+        n = int(self.headers.get("Content-Length", 0) or 0)
+        raw = self.rfile.read(n) if n else b""
+        if path == "/api/lie":
+            try:
+                body = json.loads(raw) if raw else {}
+            except json.JSONDecodeError:
+                body = {}
+            return self._json(set_provider_lie(body))
         routes = {"/api/reset": reset, "/api/app": run_app, "/api/guard/commit": commit_guard,
                   "/api/guard/agent": agent_guard, "/api/repos": lambda: repos(10)}
         if path not in routes:

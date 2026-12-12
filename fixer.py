@@ -12,11 +12,12 @@ NAME_RX = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 class Vault:
     def __init__(self, environment, dry_run=False):
         self.environment, self.dry_run = environment, dry_run
-        self.stored = {}  # fingerprint -> env var name
+        self.stored = {}  # (fingerprint, name) -> env var name
 
     def put(self, name, value, fingerprint):
-        if fingerprint in self.stored:
-            return f"already stored as {self.stored[fingerprint]}"
+        key = (fingerprint, name)
+        if key in self.stored:
+            return f"already stored as {self.stored[key]}"
         if not self.dry_run:
             payload = json.dumps({"value": value, "concealed": True})
             for verb in ("create", "edit"):  # edit when the name already exists
@@ -27,12 +28,14 @@ class Vault:
                     break
             else:
                 raise RuntimeError(f"1Password refused to store {name}: {r.stderr.strip()[:200]}")
-        self.stored[fingerprint] = name
+        self.stored[key] = name
         return f"stored in 1Password Environment as {name}" + (" (dry run)" if self.dry_run else "")
 
 
 def rewrite(root, finding, name):
     """Replace the literal secret in the working tree with an env var reference."""
+    if finding.kind == "Private key":
+        raise RuntimeError("refusing to rewrite a private key; the base64 body would be left behind")
     path = Path(root) / finding.path
     text = path.read_text()
     v = finding.value

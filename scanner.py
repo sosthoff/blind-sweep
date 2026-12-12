@@ -2,15 +2,22 @@
 everything meant for the model goes through Finding.public()."""
 
 import hashlib
+import hmac
 import math
+import os
 import re
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+# Per-process salt so fingerprints are not a bare SHA-256 a rainbow table can invert.
+_FINGERPRINT_SALT = os.urandom(32)
+
+# Regex for known key formats
 DETECTORS = [
     ("xAI API key", re.compile(r"xai-[A-Za-z0-9]{20,}")),
-    ("OpenAI API key", re.compile(r"sk-(?:proj-)?[A-Za-z0-9_-]{20,}")),
+    # (?<![A-Za-z0-9]) so "risk-assessment-..." is not read as an sk- key.
+    ("OpenAI API key", re.compile(r"(?<![A-Za-z0-9])sk-(?:proj-)?[A-Za-z0-9_-]{20,}")),
     ("GitHub token", re.compile(r"gh[pousr]_[A-Za-z0-9]{30,}")),
     ("AWS access key", re.compile(r"AKIA[0-9A-Z]{16}")),
     ("Stripe secret key", re.compile(r"sk_(?:test|live)_[A-Za-z0-9]{16,}")),
@@ -22,7 +29,8 @@ ASSIGN = re.compile(r"""["']?([A-Za-z_][A-Za-z0-9_.-]*)["']?\s*[:=]\s*(["']?)([^
 SECRET_WORDS = {"password", "passwd", "pwd", "secret", "token", "apikey", "privatekey", "accesskey",
                 "clientsecret", "authtoken", "bearer", "credentials"}
 NOT_SECRET_SUFFIX = {"path", "file", "name", "url", "uri", "id", "env", "type", "length", "len", "field",
-                     "header", "key_id", "prompt", "hint", "label", "placeholder", "policy", "min", "max"}
+                     "header", "key_id", "prompt", "hint", "label", "placeholder", "policy", "min", "max",
+                     "ttl", "expiry"}
 SKIP_DIRS = {".git", "node_modules", ".venv", "__pycache__", "dist", "build", "vendor"}
 SKIP_FILES = re.compile(r"(\.min\.(js|css)|\.d\.ts|\.map|\.lock|-lock\.json|-lock\.yaml|\.svg)$")
 REFERENCE = re.compile(r"^[$%<{]|secrets\.|env\.|environ|getenv|process\.|\(|\)|^(true|false|null|none)$", re.I)
@@ -40,7 +48,7 @@ class Finding:
 
     @property
     def fingerprint(self):
-        return hashlib.sha256(self.value.encode()).hexdigest()[:10]
+        return fingerprint_of(self.value)
 
     def redacted(self):
         # Known key formats have a public prefix (xai-, ghp_...); generic passwords show nothing.
@@ -56,6 +64,11 @@ class Finding:
         if self.commit:
             d["only_in_git_history"] = f"commit {self.commit[:7]}"
         return d
+
+
+def fingerprint_of(value):
+    """HMAC-SHA256 with the process salt, truncated. Not a stable password hash."""
+    return hmac.new(_FINGERPRINT_SALT, value.encode(), hashlib.sha256).hexdigest()[:10]
 
 
 def _scan_text(text, path):
