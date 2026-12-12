@@ -120,9 +120,9 @@
   .stat .t { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .07em; margin-top: 6px; }
   .stat.hero { background: var(--green-bg); border-color: rgba(61,220,151,.4); } .stat.hero .v { color: var(--green); }
 
-  .sweep-layout { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(156px, 210px); }
+  .sweep-layout { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(200px, 250px); }
   #stageCols { height: 100%; min-height: 0; }
-  .litmus-row { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 14px; min-height: 0; }
+  .litmus-row { display: grid; grid-template-columns: minmax(220px, .9fr) minmax(340px, 1.15fr); gap: 14px; min-height: 0; }
   .litmus-foot { display: flex; justify-content: space-between; gap: 12px; padding: 8px 14px;
                  border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
   .receipt { padding: 8px 10px; border-radius: 9px; background: var(--panel2); margin-bottom: 7px; cursor: pointer; }
@@ -132,13 +132,36 @@
   h2 button.ghost, h2 label.lie { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 600; }
   h2 button.ghost { padding: 4px 10px; font-size: 12px; }
   label.lie { color: var(--gold); font-size: 12px; display: flex; gap: 6px; align-items: center; cursor: pointer; }
-  .tree-body { display: grid; place-items: center; gap: 4px; }
-  .tree-key { color: var(--muted); font-size: 11px; text-align: center; margin: 0; }
-  #tree { width: 132px; height: auto; }
+  .tree-body { display: flex; align-items: center; justify-content: center; padding: 8px 10px 0; overflow: hidden; }
+  .tree-key { flex: 0 0 auto; margin: 0; padding: 8px 12px 10px; color: var(--muted); font-size: 12px;
+              text-align: center; letter-spacing: .01em; line-height: 1.3; }
+  #shop { width: 100%; height: 100%; display: block; }
+  .station { cursor: pointer; }
+  .station .bench { fill: #6b2430; }
+  .station.work .bench { fill: #2d4d86; }
+  .station.pass .bench { fill: #146b45; }
+  .station.misjudged .bench { fill: #8d2434; }
+  .station.on .bench { stroke: var(--gold); stroke-width: 2; }
+  .station .tag { fill: #f4f7ff; font: 700 11px ui-monospace, monospace; text-anchor: middle; }
+  .spark { transform-origin: 26px 64px; animation: puff .7s ease-in-out infinite; }
+  .station.misjudged .spark { animation: relight .45s ease-out .35s both, puff .55s ease-in-out .8s infinite; }
+  .badge { fill: #ffd0d6; font: 800 9px system-ui, sans-serif; text-anchor: middle; }
+  #crew { transform: translate(var(--px, 4%), var(--py, 52%)); transform-box: view-box; transform-origin: 0 0;
+          transition: transform .5s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
+  #crew.recoil { animation: recoil .85s ease forwards; }
   .bulb { cursor: pointer; }
-  .bulb.pass circle { fill: #ffcc66; filter: drop-shadow(0 0 3px #ffb703); }
+  .bulb.pass circle { fill: #ffcc66; filter: drop-shadow(0 0 4px #ffb703); }
+  .bulb.unlit circle { fill: #141a2c; stroke: #6d7894; stroke-width: 1.5; }
   .bulb.fail circle { fill: #ff3344; animation: flicker .5s steps(2, end) infinite; }
-  .bulb.on circle { stroke: #fff; stroke-width: 1.2; }
+  .station.fail .bench { fill: #6b2430; }
+  .bulb.on circle { stroke: #fff; stroke-width: 1.4; }
+  @keyframes puff { 50% { opacity: .35; transform: scale(1.28); } }
+  @keyframes relight { 0% { opacity: 0; transform: scale(.25); } 100% { opacity: 1; transform: scale(1); } }
+  @keyframes recoil {
+    0% { transform: translate(var(--px), var(--py)); }
+    32% { transform: translate(calc(var(--px) - 6%), calc(var(--py) - 7%)); }
+    100% { transform: translate(calc(var(--px) - 4%), var(--py)); }
+  }
   @keyframes flicker { 50% { opacity: .2; } }
 
   footer { padding: 10px 28px 14px; color: var(--muted); font-size: 12px; display: flex; gap: 16px; }
@@ -204,18 +227,43 @@
         </div>
       </div>
       <div class="panel">
-        <h2>Tree</h2>
+        <h2>North Pole workshop</h2>
         <div class="body tree-body">
-          <svg id="tree" viewBox="0 0 120 168" role="img" aria-label="Litmus status tree">
-            <polygon points="60,22 98,72 22,72" fill="#1f7a40"/>
-            <polygon points="60,52 108,112 12,112" fill="#176636"/>
-            <polygon points="60,82 114,148 6,148" fill="#0f4e28"/>
-            <rect x="52" y="148" width="16" height="16" rx="2" fill="#6b3a1a"/>
-            <polygon id="star" points="60,2 63.2,10.2 72,10.6 65.2,16 67.4,24.6 60,19.8 52.6,24.6 54.8,16 48,10.6 56.8,10.2" fill="#46506a"/>
-            <g id="bulbs"></g>
+          <svg id="shop" viewBox="0 0 480 150" role="img" aria-label="North Pole toy workshop">
+            <rect width="480" height="150" rx="8" fill="#10182e"/>
+            <rect x="8" y="8" width="40" height="28" rx="2" fill="#16385c"/>
+            <path d="M28 8 v28 M8 22 h40" stroke="#8fd0ff" stroke-width="1.2"/>
+            <rect y="118" width="360" height="32" fill="#2a2118"/>
+            <rect y="112" width="360" height="7" fill="#4a3424"/>
+            <text id="shopWait" x="170" y="78" fill="#8d98b5" font-size="14" text-anchor="middle">Workshop is quiet</text>
+            <g id="benches"></g>
+            <g id="crew">
+              <g class="elf">
+                <polygon points="10,20 18,2 26,20" fill="#e23b3b"/>
+                <rect x="8" y="18" width="20" height="4" rx="1" fill="#fff"/>
+                <circle cx="18" cy="28" r="7" fill="#f3c7a1"/>
+                <path d="M8 38 h20 l3 18 h-26 z" fill="#1f8a4c"/>
+                <g class="tool wrench"><rect x="30" y="42" width="16" height="3.2" rx="1.2" fill="#e8eef8" transform="rotate(-28 30 42)"/></g>
+                <g class="tool lock" style="display:none"><rect x="30" y="44" width="9" height="8" rx="1.2" fill="#ffcc66"/><path d="M32 44 v-3.2 a2.5 2.5 0 0 1 5 0 V44" fill="none" stroke="#ffcc66" stroke-width="1.6"/></g>
+              </g>
+              <g class="elf" transform="translate(16,8)">
+                <polygon points="8,16 14,2 20,16" fill="#e23b3b"/>
+                <rect x="6" y="15" width="16" height="3" fill="#fff"/>
+                <circle cx="14" cy="22" r="5.5" fill="#f3c7a1"/>
+                <path d="M6 30 h16 l2 14 h-20 z" fill="#157a55"/>
+              </g>
+            </g>
+            <svg x="352" y="6" width="120" height="138" viewBox="0 -28 120 196">
+              <polygon points="60,22 98,72 22,72" fill="#1f7a40"/>
+              <polygon points="60,52 108,112 12,112" fill="#176636"/>
+              <polygon points="60,82 114,148 6,148" fill="#0f4e28"/>
+              <rect x="52" y="148" width="16" height="16" rx="2" fill="#6b3a1a"/>
+              <polygon id="star" points="60,2 63.2,10.2 72,10.6 65.2,16 67.4,24.6 60,19.8 52.6,24.6 54.8,16 48,10.6 56.8,10.2" fill="#46506a"/>
+              <g id="bulbs"></g>
+            </svg>
           </svg>
-          <p class="tree-key">warm bulb pass · red flicker fail</p>
         </div>
+        <p class="tree-key">warm bulb pass · red flicker fail</p>
       </div>
     </div>
   </section>
@@ -255,7 +303,8 @@ const STEPS = [
   { key: "scale", title: "Every repo", say: "One more thing: every repo you own.<small>Scanned locally; only redacted findings ever leave the machine.</small>", btn: "▶ Scan my GitHub" },
 ];
 let step = 0, files = [], current = null, stats = {}, done = new Set(), busy = false, vaultNames = new Set();
-let receipts = [], selected = -1, wireSecrets = 0, vaultName = "";
+let receipts = [], selected = -1, selectedStation = -1, wireSecrets = 0, vaultName = "", socketCount = 0;
+let stations = [], findingsById = {}, activeId = null, elfMode = "wrench";
 
 function renderNav() {
   $("nav").innerHTML = STEPS.map((s, i) =>
@@ -300,6 +349,8 @@ function renderFiles(data) {
   document.querySelectorAll(".tab").forEach(el => el.onclick = () => { current = el.dataset.p; renderFiles(data); });
   const f = files.find(x => x.path === current);
   $("code").innerHTML = f ? highlight(f.content) : "";
+  socketCount = n;
+  if (!stations.length) renderTree();
   $("history").innerHTML = !H.length ? "" : liveHist.length
     ? `<div class="history">🕰️ <b>${liveHist.length}</b> live secret${liveHist.length > 1 ? "s" : ""} in git history (${esc([...new Set(liveHist.map(h => h.kind))].join(", "))}). Editing files can't remove ${liveHist.length > 1 ? "them" : "it"}: only rotation can.</div>`
     : errHist.length
@@ -373,25 +424,88 @@ function bulbSpots(n) {
   }
   return pts;
 }
+function bulbKind(state) {
+  if (state === "pass") return "pass";
+  if (state === "misjudged" || state === "fail") return "fail";
+  return "unlit";
+}
+function bulbItems() {
+  if (stations.length) return stations.map(s => ({ kind: bulbKind(s.state), receipt: s.receipt }));
+  if (receipts.length) return receipts.map((r, i) => ({ kind: r.decision === "pass" ? "pass" : "fail", receipt: i }));
+  return Array.from({ length: socketCount }, () => ({ kind: "unlit", receipt: -1 }));
+}
 function renderTree() {
   const g = $("bulbs");
   if (!g) return;
-  const pts = bulbSpots(receipts.length);
-  const radius = receipts.length > 12 ? 3.1 : 4.2;
+  const items = bulbItems();
+  const pts = bulbSpots(items.length);
+  const radius = items.length > 12 ? 3.1 : 4.6;
   g.innerHTML = pts.map((p, i) => {
-    const bad = receipts[i].decision !== "pass";
-    const crack = bad ? `<path d="M${p[0] - 2} ${p[1] - 2} l4 4 M${p[0] + 2} ${p[1] - 2} l-4 4" stroke="#fff" stroke-width="0.7"/>` : "";
-    return `<g class="bulb ${bad ? "fail" : "pass"} ${i === selected ? "on" : ""}" data-i="${i}"><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${radius}"/>${crack}</g>`;
+    const it = items[i];
+    const crack = it.kind === "fail" ? `<path d="M${p[0] - 2} ${p[1] - 2} l4 4 M${p[0] + 2} ${p[1] - 2} l-4 4" stroke="#fff" stroke-width="0.7"/>` : "";
+    const on = (it.receipt >= 0 && it.receipt === selected) || i === selectedStation;
+    return `<g class="bulb ${it.kind} ${on ? "on" : ""}" data-i="${i}" data-receipt="${it.receipt}"><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${radius}"/>${crack}</g>`;
   }).join("");
-  g.querySelectorAll(".bulb").forEach(el => el.onclick = () => selectReceipt(+el.dataset.i));
+  g.querySelectorAll(".bulb").forEach(el => el.onclick = () => {
+    const rec = +el.dataset.receipt;
+    if (rec >= 0) selectReceipt(rec);
+    else selectStation(+el.dataset.i);
+  });
   const starOn = wireSecrets === 0 && receipts.length > 0 && receipts.every(r => r.decision === "pass");
   $("star").setAttribute("fill", starOn ? "#ffe08a" : "#46506a");
   $("star").style.filter = starOn ? "drop-shadow(0 0 4px #ffe08a)" : "none";
 }
+const shortName = file => String(file || "file").split("/").pop().slice(0, 14);
+function renderShop() {
+  const g = $("benches");
+  const wait = $("shopWait");
+  if (!g) return;
+  if (wait) wait.style.display = stations.length ? "none" : "";
+  const n = stations.length;
+  g.innerHTML = stations.map((s, i) => {
+    const x = n === 1 ? 24 : 8 + i * (300 / (n - 1));
+    const spark = (s.state === "leak" || s.state === "work" || s.state === "misjudged" || s.state === "fail")
+      ? `<g class="spark"><path d="M26 50 l3 8 -6 2 7 4 -2 7 5-5 6 3 -4-6 6-2 -7-2z" fill="#ff5d6c"/><circle cx="18" cy="58" r="3" fill="#ffcc66"/><circle cx="36" cy="54" r="2.2" fill="#fff"/></g>` : "";
+    const fixed = s.state === "pass" ? `<path d="M16 62 l6 6 12-14" fill="none" stroke="#b6ffd9" stroke-width="3"/>` : "";
+    const badge = s.state === "misjudged" ? `<rect x="2" y="40" width="48" height="11" rx="2" fill="#3a0c14"/><text class="badge" x="26" y="49">MISJUDGED</text>` : "";
+    const on = (s.receipt >= 0 && s.receipt === selected) || (selectedStation >= 0 && i === selectedStation);
+    return `<g class="station ${s.state}${on ? " on" : ""}" data-i="${i}" transform="translate(${x.toFixed(1)} 0)"><rect class="bench" x="0" y="86" width="52" height="28" rx="4"/>${spark}${fixed}${badge}<text class="tag" x="26" y="104">${esc(shortName(s.file))}</text></g>`;
+  }).join("");
+  g.querySelectorAll(".station").forEach(el => el.onclick = () => selectStation(+el.dataset.i));
+  const crew = $("crew");
+  if (crew && n) {
+    const i = Math.max(0, stations.findIndex(s => s.id === activeId));
+    const x = n === 1 ? 24 : 8 + i * (300 / (n - 1));
+    crew.style.setProperty("--px", ((x + 4) / 480 * 100).toFixed(1) + "%");
+    crew.style.setProperty("--py", "46%");
+    crew.classList.toggle("wrench", elfMode !== "lock");
+    crew.classList.toggle("lock", elfMode === "lock");
+    crew.classList.toggle("recoil", stations.some(s => s.id === activeId && s.state === "misjudged"));
+  }
+  document.querySelectorAll("#crew .tool.wrench").forEach(el => el.style.display = elfMode === "lock" ? "none" : "");
+  document.querySelectorAll("#crew .tool.lock").forEach(el => el.style.display = elfMode === "lock" ? "" : "none");
+}
+function focusStation(id, mode) {
+  const s = stations.find(x => x.id === id);
+  if (!s) return;
+  activeId = id;
+  if (mode) elfMode = mode;
+  s.state = "work";
+  renderShop();
+}
+function selectStation(i) {
+  selectedStation = i;
+  const rec = stations[i] && stations[i].receipt;
+  if (rec >= 0) selectReceipt(rec);
+  else { selected = -1; renderTree(); renderShop(); }
+}
 function selectReceipt(i) {
+  if (!(i >= 0)) return;
   selected = i;
+  selectedStation = stations.findIndex(s => s.receipt === i);
   document.querySelectorAll(".receipt").forEach(el => el.classList.toggle("on", +el.dataset.i === i));
   renderTree();
+  renderShop();
   document.getElementById("rc-" + i)?.scrollIntoView({ block: "nearest" });
 }
 function renderReceipts() {
@@ -423,12 +537,18 @@ const fmtArgs = a => Object.entries(a).map(([k, v]) => `<span class="k">${esc(k)
 function runSweep() {
   return new Promise(resolve => {
     $("feed").innerHTML = "";
-    receipts = []; selected = -1;
+    receipts = []; selected = -1; selectedStation = -1;
+    stations = []; findingsById = {}; activeId = null; elfMode = "wrench";
     $("claimsFoot").textContent = "Claims vs receipts: —";
     renderReceipts();
+    renderShop();
     const es = new EventSource("/api/sweep");
     es.addEventListener("start", e => {
       const { findings } = JSON.parse(e.data);
+      findingsById = {};
+      stations = findings.map(f => { findingsById[f.id] = f; return { id: f.id, file: f.file, state: "leak", receipt: -1 }; });
+      renderShop();
+      renderTree();
       feed(`<b>${findings.length} findings</b> <span class="k">(this is all Grok gets)</span>`, "warn");
       findings.forEach(f => feed(`<div class="finding"><span class="k">${f.id}</span><span>${esc(f.kind)}</span>
         <span class="k">at</span><span>${esc(f.file)}${f.line ? ":" + f.line : ""}${f.only_in_git_history ? ' <span class="red">(' + esc(f.only_in_git_history) + ")</span>" : ""}</span>
@@ -438,19 +558,33 @@ function runSweep() {
     es.addEventListener("grok_says", e => feed(esc(JSON.parse(e.data).text), "say"));
     es.addEventListener("tool_call", e => {
       const d = JSON.parse(e.data);
+      const id = d.args && d.args.finding_id;
+      if (id) focusStation(id, d.name === "rotate_secret" ? "lock" : "wrench");
       if (d.name !== "list_findings") feed(`<span class="fn">${esc(d.name)}</span>(${fmtArgs(d.args)})`, "call");
     });
     es.addEventListener("tool_result", e => setLeaks(JSON.parse(e.data).leaks));
-    es.addEventListener("litmus", e => { receipts.push(JSON.parse(e.data)); renderReceipts(); });
+    es.addEventListener("litmus", e => {
+      const row = JSON.parse(e.data);
+      receipts.push(row);
+      const s = stations.find(x => x.id === activeId);
+      if (s && (row.action === "fix_finding" || row.action === "rotate_secret")) {
+        s.receipt = receipts.length - 1;
+        s.state = row.decision === "pass" ? "pass" : row.decision === "misjudged" ? "misjudged" : row.decision === "fail" ? "fail" : "leak";
+      }
+      renderReceipts();
+      renderShop();
+    });
     es.addEventListener("claims_vs_receipts", e => showClaims(JSON.parse(e.data)));
     es.addEventListener("fixed", async e => {
       const d = JSON.parse(e.data);
+      focusStation(d.id, "wrench");
       feed(`🔐 <b>${esc(d.id)}</b> ${esc(d.kind)} → 1Password as <span class="grn">${esc(d.name)}</span>`, "ok");
       await refreshVault();
       renderFiles(await api("/api/files"));
     });
     es.addEventListener("rotated", async e => {
       const d = JSON.parse(e.data);
+      focusStation(d.id, "lock");
       feed(`♻️ <b>${esc(d.id)}</b> ${esc(d.kind)} rotated: old key revoked, new key → <span class="grn">${esc(d.name)}</span>`, "ok");
       await refreshVault();
       renderProvider(await api("/api/provider"));
@@ -534,10 +668,12 @@ $("resetBtn").onclick = async () => {
   if (busy) return;
   busy = true; $("resetBtn").disabled = true;
   const r = await post("/api/reset");
-  stats = {}; done = new Set(); receipts = []; selected = -1;
+  stats = {}; done = new Set(); receipts = []; selected = -1; selectedStation = -1;
+  stations = []; activeId = null;
   $("claimsFoot").textContent = "Claims vs receipts: —";
   setLeaks(0);
   renderReceipts();
+  renderShop();
   await refreshVault();
   $("feed").innerHTML = '<div class="empty">Fresh leaky repo ready. Grok hasn\'t seen anything yet.</div>';
   ["without", "with", "repos"].forEach(id => $(id).textContent = "");
