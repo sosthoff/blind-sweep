@@ -23,7 +23,9 @@ def rnd(n, alphabet=string.ascii_letters + string.digits):
 
 
 def git(*args):
-    subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True)
+    # The fixture is leaky on purpose: skip any commit guard (e.g. a global core.hooksPath from
+    # install_hooks.sh --global) for these setup commits only. Later commits in the workshop are guarded.
+    subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *args], cwd=ROOT, check=True, capture_output=True)
 
 
 fake = {
