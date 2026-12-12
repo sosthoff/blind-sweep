@@ -186,7 +186,41 @@
   }
   @keyframes flicker { 50% { opacity: .2; } }
 
+  /* sweep progress: where are we, and where to look */
+  .progress { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+  .progress .ph { padding: 4px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); white-space: nowrap; }
+  .progress .ph.now { color: var(--text); border-color: var(--blue); background: var(--blue-bg); }
+  .progress .ph.ok { color: var(--green); border-color: rgba(61,220,151,.45); }
+  .progress .look { margin-left: auto; color: var(--gold); }
+  .row.old { opacity: .5; }
+  .pill.gold { background: rgba(255,204,102,.14); color: var(--gold); }
+  .history.warn { background: rgba(255,204,102,.1); color: #ffe2a8; border-color: rgba(255,204,102,.5); }
+  nav { flex-wrap: wrap; }
+
   footer { padding: 10px 28px 14px; color: var(--muted); font-size: 12px; display: flex; gap: 16px; }
+
+  /* Narrow or short windows: stop squeezing everything into one screen; give panels real heights and scroll the page. */
+  @media (max-width: 1100px), (max-height: 720px) {
+    html, body { height: auto; }
+    body { overflow: auto; min-height: 100vh; }
+    main { flex: none; }
+    .stage, #stageCols { flex: none; height: auto; }
+    .sweep-layout { grid-template-rows: auto auto; }
+    .grid3 { grid-template-columns: 1fr 1fr; grid-auto-rows: 340px; }
+    .grid3 > .split { grid-column: 1 / -1; grid-template-rows: none; grid-template-columns: 1fr 1fr; }
+    .litmus-row { grid-template-columns: 1fr 1fr; grid-auto-rows: 260px; }
+    .grid2 { grid-auto-rows: minmax(420px, auto); }
+    #stageScale .panel { min-height: 320px; }
+    .finale { flex-wrap: wrap; } .stat { min-width: 150px; }
+  }
+  @media (max-width: 760px) {
+    header, nav, footer { padding-left: 16px; padding-right: 16px; }
+    main { padding: 0 16px; }
+    .callout { flex-wrap: wrap; } .callout .say { flex-basis: 100%; }
+    .grid3, .grid3 > .split, .litmus-row, .grid2 { grid-template-columns: 1fr; }
+    .grid3 { grid-auto-rows: 340px 340px 520px; }  /* repo, Grok, then 1Password + provider stacked */
+    .progress .look { margin-left: 0; flex-basis: 100%; }
+  }
   @keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @keyframes dots { from { width: 0; } to { width: 1em; } }
 </style>
@@ -225,6 +259,7 @@
       <button class="go" id="go"></button>
     </div>
   </div>
+  <div class="progress hidden" id="progress"></div>
 
   <!-- Steps 1-2: repo / grok / vault -->
   <section class="stage sweep-layout" id="stageMain">
@@ -378,7 +413,7 @@ const api = async (path, opts = {}) => (await fetch(path, opts)).json();
 const post = path => api(path, { method: "POST" });
 
 const STEPS = [
-  { key: "leak", title: "The leak", say: `<span class="lead">Six live credentials are exposed across this repo.</span><small>Keys in <code>app.py</code>, <code>deploy.py</code>, <code>config.json</code>, <code>.env</code>, and <code>mcp.json</code> — every red key is live at North Pole Cloud.</small>`, btn: "Next: the elf →" },
+  { key: "leak", title: "The leak", say: `<span class="lead">Six live credentials are exposed across this repo.</span><small>Keys in <code>app.py</code>, <code>deploy.py</code>, <code>config.json</code>, <code>.env</code>, and <code>mcp.json</code> — every red key is live at North Pole Cloud.</small>`, btn: "▶ Unleash the elf" },
   { key: "sweep", title: "Sweep & rotate", say: `<span class="lead">Grok remediates every leak from redacted findings only.</span><small>Raw values move straight into 1Password and rotate at the provider — the middle column is everything Grok ever sees.</small>`, btn: "▶ Run the Security Elf" },
   { key: "proof", title: "Proof", say: `<span class="lead">Leaked keys are dead. Does the app still run?</span><small>Same code, two runs: bare Python vs. <code>op run</code> injecting fresh rotated keys from 1Password.</small>`, btn: "▶ Run the app" },
   { key: "guard", title: "Guards", say: `<span class="lead">Stop the next leak — from humans and AI coding agents.</span><small>A pre-commit hook heals staged secrets; a PreToolUse guard blocks agents from reading or writing raw credentials.</small>`, btn: "▶ Developer commits a key" },
@@ -388,6 +423,33 @@ let step = 0, files = [], current = null, stats = {}, done = new Set(), busy = f
 let receipts = [], selected = -1, selectedStation = -1, wireSecrets = 0, vaultName = "", socketCount = 0;
 let sweepEs = null, sweepGen = 0, resetting = false;
 let stations = [], findingsById = {}, activeId = null, elfMode = "wrench";
+let prog = null;            // sweep progress: { phase, total, inTree, fixed, rotated }
+let touched = new Set();    // 1Password names written during this run
+
+/* ---------- sweep progress strip ---------- */
+const PHASES = ["read", "fix", "rotate", "rescan", "report", "done"];
+function phaseTo(p) {
+  if (prog && PHASES.indexOf(p) > PHASES.indexOf(prog.phase)) prog.phase = p;
+  renderProgress();
+}
+function renderProgress() {
+  const el = $("progress");
+  el.classList.toggle("hidden", !prog || STEPS[step].key !== "sweep");
+  if (!prog) return;
+  const phases = [
+    ["read", `Read ${prog.total} redacted findings`, "What Grok sees: masked previews are all it gets"],
+    ["fix", `Move to 1Password ${prog.fixed}/${prog.inTree}`, "Repo: red keys turn into env-var references · 1Password fills up"],
+    ["rotate", `Rotate keys ${prog.rotated}/${prog.total}`, "North Pole Cloud: each key flips LIVE → REVOKED"],
+    ["rescan", "Rescan", "Repo badge turns green"],
+    ["report", "Report", "Grok's summary appears at the bottom of What Grok sees"],
+  ];
+  const cur = PHASES.indexOf(prog.phase);
+  const finished = prog.phase === "done";
+  el.innerHTML = phases.map(([, label], i) => {
+    const cls = finished || i < cur ? "ok" : i === cur ? "now" : "";
+    return `<span class="ph ${cls}">${cls === "ok" ? "✓ " : ""}${esc(label)}</span>`;
+  }).join("") + `<span class="look">${finished ? "Done. Next: prove the app still works →" : "👀 " + esc(phases[cur][2])}</span>`;
+}
 
 function renderNav() {
   $("nav").innerHTML = STEPS.map((s, i) =>
@@ -407,6 +469,7 @@ function go(i) {
   $("stageGuard").classList.toggle("hidden", s.key !== "guard");
   $("stageScale").classList.toggle("hidden", s.key !== "scale");
   if (s.key === "scale") renderFinale();
+  renderProgress();
   renderNav();
 }
 document.addEventListener("keydown", e => {
@@ -424,9 +487,11 @@ function renderFiles(data) {
   const liveHist = H.filter(h => h.status === 200);
   const revokedHist = H.filter(h => h.status === 401);
   const errHist = H.filter(h => h.status !== 200 && h.status !== 401);
-  const n = files.filter(leaky).reduce((a, f) => a + (f.content.match(/⟦/g) || []).length, 0) + liveHist.length;
-  $("leakCount").textContent = n ? `${n} leaked` : "clean";
-  $("leakCount").className = "pill " + (n ? "red" : "green");
+  const inFiles = files.filter(leaky).reduce((a, f) => a + (f.content.match(/⟦/g) || []).length, 0);
+  const n = inFiles + liveHist.length;
+  // Once the files are clean, the old values only live on in history: say that, not "N leaked".
+  $("leakCount").textContent = inFiles ? `${n} leaked` : liveHist.length ? `files clean · ${liveHist.length} live in history` : "clean";
+  $("leakCount").className = "pill " + (inFiles ? "red" : liveHist.length ? "gold" : "green");
   $("tabs").innerHTML = files.map(f =>
     `<span class="tab ${f.path === current ? "on" : ""} ${f.path === ".env" && !tracked.has(".env") && tracked.size ? "gone" : ""}" data-p="${esc(f.path)}"><span class="dot ${leaky(f) ? "leak" : ""}"></span>${esc(f.path)}</span>`).join("");
   document.querySelectorAll(".tab").forEach(el => el.onclick = () => { current = el.dataset.p; renderFiles(data); });
@@ -434,7 +499,11 @@ function renderFiles(data) {
   $("code").innerHTML = f ? highlight(f.content) : "";
   socketCount = n;
   if (!stations.length) renderTree();
-  $("history").innerHTML = !H.length ? "" : liveHist.length
+  $("history").innerHTML = !H.length ? "" : liveHist.length && !inFiles
+    ? (liveHist.length > 1
+      ? `<div class="history warn">🕰️ Files are clean, but the old values of <b>${liveHist.length}</b> keys are still in git history and still work. Rotation makes them worthless.</div>`
+      : `<div class="history warn">🕰️ Files are clean, but the old value of <b>1</b> key is still in git history and still works. Rotation makes it worthless.</div>`)
+    : liveHist.length
     ? `<div class="history">🕰️ <b>${liveHist.length}</b> live secret${liveHist.length > 1 ? "s" : ""} in git history (${esc([...new Set(liveHist.map(h => h.kind))].join(", "))}). Editing files can't remove ${liveHist.length > 1 ? "them" : "it"}: only rotation can.</div>`
     : errHist.length
     ? `<div class="history">🕰️ Provider error checking ${errHist.length} history secret${errHist.length > 1 ? "s" : ""}.</div>`
@@ -463,12 +532,14 @@ function renderProvider(rows) {
 }
 async function refreshVault() {
   const v = await api("/api/vault");
-  const names = v.names || [];
+  // One row per name; this run's writes first and bright, anything from earlier runs dimmed.
+  const names = [...new Set(v.names || [])].sort((a, b) => touched.has(b) - touched.has(a));
   vaultNames = new Set(names);
-  $("vault").innerHTML = names.length ? names.map(name =>
-    `<div class="row"><span>🔒</span><div class="grow"><div class="name">${esc(name)}</div><div class="sub">1Password Environment</div></div><span class="pill blue">••••••</span></div>`).join("")
+  $("vault").innerHTML = names.length ? names.map(name => touched.has(name)
+    ? `<div class="row"><span>🔒</span><div class="grow"><div class="name">${esc(name)}</div><div class="sub">written this run</div></div><span class="pill green">new</span></div>`
+    : `<div class="row old"><span>🔒</span><div class="grow"><div class="name">${esc(name)}</div><div class="sub">from an earlier run</div></div><span class="pill blue">••••••</span></div>`).join("")
     : '<div class="empty">Secrets the elf moves land here, concealed.</div>';
-  $("vaultCount").textContent = `${names.length} secret${names.length === 1 ? "" : "s"}`;
+  $("vaultCount").textContent = touched.size ? `${touched.size} written this run` : `${names.length} from earlier runs`;
 }
 
 /* ---------- grok feed ---------- */
@@ -667,6 +738,7 @@ function closeSweep() {
   if (sweepEs) { sweepEs.close(); sweepEs = null; }
 }
 function blankPanels() {
+  prog = null; touched = new Set(); renderProgress();
   receipts = []; selected = -1; selectedStation = -1;
   stations = []; findingsById = {}; activeId = null; elfMode = "wrench";
   $("claimsFoot").textContent = "Claims vs receipts: —";
@@ -680,6 +752,7 @@ function runSweep() {
     if (resetting) { resolve(); return; }
     closeSweep();
     const gen = sweepGen;
+    prog = null; touched = new Set(); renderProgress();
     $("feed").innerHTML = "";
     receipts = []; selected = -1; selectedStation = -1;
     stations = []; findingsById = {}; activeId = null; elfMode = "wrench";
@@ -699,6 +772,8 @@ function runSweep() {
     es.addEventListener("start", e => {
       if (!live()) return;
       const { findings } = JSON.parse(e.data);
+      prog = { phase: "read", total: findings.length, inTree: findings.filter(f => !f.only_in_git_history).length, fixed: 0, rotated: 0 };
+      renderProgress();
       findingsById = {};
       stations = findings.map(f => { findingsById[f.id] = f; return { id: f.id, file: f.file, kind: f.kind, state: "leak", receipt: -1 }; });
       renderShop();
@@ -715,6 +790,8 @@ function runSweep() {
       const d = JSON.parse(e.data);
       const id = d.args && d.args.finding_id;
       if (id) focusStation(id, d.name === "rotate_secret" ? "lock" : "wrench", d.name === "fix_finding" || d.name === "rotate_secret");
+      const phase = { fix_finding: "fix", rotate_secret: "rotate", flag_for_rotation: "rotate", rescan: "rescan" }[d.name];
+      if (phase) phaseTo(phase);
       if (d.name !== "list_findings") feed(`<span class="fn">${esc(d.name)}</span>(${fmtArgs(d.args)})`, "call");
     });
     es.addEventListener("tool_result", e => { if (!live()) return; setLeaks(JSON.parse(e.data).leaks); });
@@ -739,32 +816,44 @@ function runSweep() {
       if (!live()) return;
       const d = JSON.parse(e.data);
       feed(`🔐 <b>${esc(d.id)}</b> ${esc(d.kind)} → 1Password as <span class="grn">${esc(d.name)}</span>`, "ok");
-      await refreshVault();
-      if (!live()) return;
+      if (prog) { prog.fixed++; renderProgress(); }
+      touched.add(d.name);
+      // Files are fast to fetch; the 1Password listing is slow, so do it second.
       renderFiles(await api("/api/files"));
+      if (!live()) return;
+      await refreshVault();
     });
     es.addEventListener("rotated", async e => {
       if (!live()) return;
       const d = JSON.parse(e.data);
       feed(`♻️ <b>${esc(d.id)}</b> ${esc(d.kind)} rotated: old key revoked, new key → <span class="grn">${esc(d.name)}</span>`, "ok");
-      await refreshVault();
-      if (!live()) return;
+      if (prog) { prog.rotated++; renderProgress(); }
+      touched.add(d.name);
+      // Flip the provider row right away; the 1Password listing is slow, so do it second.
       renderProvider(await api("/api/provider"));
+      renderFiles(await api("/api/files"));
+      if (!live()) return;
+      await refreshVault();
     });
-    es.addEventListener("flagged", e => { const d = JSON.parse(e.data); feed(`⚠️ <b>${esc(d.id)}</b> needs a human: ${esc(d.reason)}`, "warn"); });
+    es.addEventListener("flagged", e => {
+      const d = JSON.parse(e.data);
+      if (prog) { prog.rotated++; renderProgress(); }
+      feed(`⚠️ <b>${esc(d.id)}</b> needs a human: ${esc(d.reason)}`, "warn");
+    });
     es.addEventListener("rescan", e => { const d = JSON.parse(e.data); feed(`🔎 rescan: <b class="${d.remaining ? "red" : "grn"}">${d.remaining} left</b> in the working tree`, d.remaining ? "warn" : "ok"); });
-    es.addEventListener("report_text", e => feed(
+    es.addEventListener("report_text", e => { phaseTo("report"); feed(
       esc(JSON.parse(e.data).text)
         .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
         .replace(/`([^`]+)`/g, "<code>$1</code>"),
       "say"
-    ));
+    ); });
     es.addEventListener("done", e => {
       if (!live()) return;
       stats = JSON.parse(e.data);
       setLeaks(stats.leaks);
       if (!stations.some(s => s.state === "misjudged" || s.state === "fail")) activeId = null;
       renderShop();
+      phaseTo("done");
     });
     es.addEventListener("files", e => { if (!live()) return; renderFiles(JSON.parse(e.data)); });
     es.addEventListener("provider", e => { if (!live()) return; renderProvider(JSON.parse(e.data).rows); });
@@ -824,8 +913,10 @@ function renderFinale() {
 
 $("go").onclick = async () => {
   if (busy || resetting) return;
-  const key = STEPS[step].key;
-  if (key === "leak" || (done.has(step) && step < STEPS.length - 1)) { done.add(step); return go(step + 1); }
+  let key = STEPS[step].key;
+  if (done.has(step) && step < STEPS.length - 1) return go(step + 1);
+  // Step 1's button starts the sweep directly: one click, not "Next" then "Run".
+  if (key === "leak") { done.add(0); go(1); key = "sweep"; }
   busy = true; $("go").disabled = true;
   try {
     if (key === "sweep") { await runSweep(); if (!resetting) done.add(1); }
@@ -837,7 +928,7 @@ $("go").onclick = async () => {
     if (key === "scale") { await runRepos(); done.add(4); }
   } finally { if (!resetting) { busy = false; go(step); } }
 };
-$("resetBtn").onclick = async () => {
+async function doReset() {
   if (resetting) return;
   resetting = true;
   busy = true;
@@ -879,7 +970,9 @@ $("resetBtn").onclick = async () => {
     if (ready) go(0);
     else $("go").disabled = true;
   }
-};
+  refreshVault();  // slow; let it fill in after the page is usable
+}
+$("resetBtn").onclick = doReset;
 
 $("lie").onchange = async () => {
   const r = await api("/api/lie", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -907,13 +1000,19 @@ $("replay").onclick = async () => {
   $("lie").checked = !!cfg.lie;
   stats = cfg.stats || {};
   if (stats.leaks !== undefined) setLeaks(stats.leaks);
-  renderFiles(await api("/api/files"));
-  const prov = await api("/api/provider");
+  const snap = await api("/api/workshop");
+  renderFiles(snap);
+  const prov = snap.provider || [];
   renderProvider(prov);
   seedStations(prov);
-  await refreshVault();
+  // Step 1 claims "every red key is live". If the workshop is left over from a finished run
+  // (clean files or revoked keys), rebuild it now instead of opening on stale results.
+  const leaky = (snap.files || []).some(f => String(f.content || "").includes("⟦"));
+  const live = prov.some(p => p.status === 200);
+  if (!leaky || !live) return doReset();
   $("feed").innerHTML = '<div class="empty">Grok hasn\'t seen anything yet.</div>';
   go(0);
+  refreshVault();
 })();
 
 /* ---------- gentle snow ---------- */
