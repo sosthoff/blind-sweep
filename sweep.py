@@ -262,8 +262,8 @@ class Sweep:
         except (urllib.error.URLError, OSError):
             return {"error": "provider unreachable"}
         self.all_values.add(new)
-        self.vault.stored.pop((f.fingerprint, name), None)
-        self.vault.put(name, new, scanner.fingerprint_of(new))
+        # Always edit/create this exact name. Never treat the new key as "already stored".
+        self.vault.put(name, new, scanner.fingerprint_of(new), force=True)
         say("green", f"  ♻️  {f.id} {f.kind} rotated: old key revoked, new key → 1Password as {name}")
         self.rotated.append((f, name))
         emit("rotated", id=f.id, kind=f.kind, name=name)
@@ -307,6 +307,8 @@ class Sweep:
             model_expected=self.redact(model_expected or ""),
             result=result,
             oracle=oracle,
+            finding_id=finding.id if finding is not None else "",
+            file=finding.path if finding is not None else "",
         )
         self.receipts.append(row)
         return row

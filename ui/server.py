@@ -83,14 +83,27 @@ def provider_status():
             for fid, (kind, value) in STATE["leaked"].items()]
 
 
+def workshop_snapshot():
+    """Fresh files, live key statuses, and the presenter lie toggle. No secret values."""
+    return {**files_view(), "provider": provider_status(), "lie": provider_lie().get("lie"),
+            "stats": STATE["stats"]}
+
+
 def reset():
-    out, _ = sh([PY, str(ROOT / "demo" / "make_workshop.py")])
-    STATE["leaked"] = {f.id: (f.kind, f.value) for f in scanner.scan(WORKSHOP)}
+    """Rebuild the leaky workshop and its provider keys before the HTTP response returns."""
+    out, code = sh([PY, str(ROOT / "demo" / "make_workshop.py")])
+    if code != 0:
+        raise RuntimeError(out[:200] or "workshop rebuild failed")
+    findings = scanner.scan(WORKSHOP)
+    # Register in this process so the in-process key service sees the new keys as live.
+    # Does not change Lying Provider mode; the checkbox stays whatever the presenter set.
+    keyservice.register([f.value for f in findings if f.value])
+    STATE["leaked"] = {f.id: (f.kind, f.value) for f in findings}
     STATE["stats"] = {}
     log = litmus.log_path()
     if log.exists():
         log.unlink()
-    return {"log": out, **files_view(), "provider": provider_status()}
+    return {"log": out, **workshop_snapshot()}
 
 
 def run_app():
@@ -190,6 +203,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return self.wfile.write(data)
         routes = {"/api/files": files_view, "/api/provider": provider_status, "/api/vault": vault_names,
+                  "/api/workshop": workshop_snapshot,
                   "/api/litmus": lambda: {"rows": litmus.read_rows()},
                   "/api/config": lambda: {"vault": bool(STATE["vault"]), "vault_name": STATE["vault"],
                                           "grok": bool(os.environ.get("XAI_API_KEY")),

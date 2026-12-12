@@ -14,10 +14,14 @@ class Vault:
         self.environment, self.dry_run = environment, dry_run
         self.stored = {}  # (fingerprint, name) -> env var name
 
-    def put(self, name, value, fingerprint):
+    def put(self, name, value, fingerprint, force=False):
         key = (fingerprint, name)
-        if key in self.stored:
+        # A rotated key must be written even when this name was cached under an older fingerprint.
+        if key in self.stored and not force:
             return f"already stored as {self.stored[key]}"
+        if force:
+            self.stored = {k: v for k, v in self.stored.items()
+                           if not (isinstance(k, tuple) and len(k) > 1 and k[1] == name)}
         if not self.dry_run:
             payload = json.dumps({"value": value, "concealed": True})
             for verb in ("create", "edit"):  # edit when the name already exists

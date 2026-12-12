@@ -66,6 +66,37 @@ def _now():
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
+def parse_env_text(text):
+    """Parse `op environment read` output. Values stay with the caller; do not log them."""
+    values = {}
+    for line in (text or "").splitlines():
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, val = line.partition("=")
+        key = key.strip()
+        if key.lower().startswith("export "):
+            key = key[7:].strip()
+        if not key:
+            continue
+        values[key] = val.strip().strip('"').strip("'")
+    return values
+
+
+def holds_new_value(names, values, name, old_value):
+    """True when `name` is in the vault and is not still the leaked value.
+
+    A listed name with no readable value (concealed, or `export NAME=`) counts as stored.
+    A readable value equal to the old secret does not.
+    """
+    listed = name in names
+    if name not in values:
+        return listed
+    got = values.get(name)
+    if got is None or got == "":
+        return True
+    return got != old_value
+
+
 def vault_snapshot(environment):
     """Return (names, values). values is empty when `op environment read` is unavailable.
 
@@ -87,13 +118,7 @@ def vault_snapshot(environment):
         ["op", "environment", "read", environment],
         capture_output=True, text=True,
     )
-    values = {}
-    if read.returncode == 0:
-        for line in read.stdout.splitlines():
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, _, val = line.partition("=")
-            values[key.strip()] = val.strip().strip('"').strip("'")
+    values = parse_env_text(read.stdout) if read.returncode == 0 else {}
     return names, values
 
 
@@ -149,13 +174,7 @@ def key_status(value, keyservice_url):
 
 def _new_in_vault(environment, name, old_value):
     names, values = vault_snapshot(environment)
-    present = name in names or name in values
-    if not present:
-        return False
-    if values:
-        got = values.get(name)
-        return bool(got) and got != old_value
-    return name in names
+    return holds_new_value(names, values, name, old_value)
 
 
 def oracle_rotate(environment, old_value, env_var_name, keyservice_url):
@@ -205,7 +224,7 @@ def decide(action, tool_ok, oracle_ok):
     return "fail"
 
 
-def record_tool(*, run_id, step, action, model_expected, result, oracle):
+def record_tool(*, run_id, step, action, model_expected, result, oracle, finding_id="", file=""):
     """oracle is (ok, expected, actual, detail) or None for unjudged tools."""
     tool_ok = tool_said_ok(action, result)
     if oracle is None:
@@ -236,6 +255,8 @@ def record_tool(*, run_id, step, action, model_expected, result, oracle):
             "tool_ok": tool_ok,
             "oracle_ok": oracle_ok,
             "detail": detail,
+            "finding_id": finding_id or "",
+            "file": file or "",
         },
     }
     return append(row)
