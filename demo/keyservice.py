@@ -24,7 +24,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-STATE = Path(__file__).resolve().parent / ".keyservice.json"
+STATE = Path(os.environ.get("KEYSERVICE_STATE") or (Path(__file__).resolve().parent / ".keyservice.json"))
 PORT = 8765
 PREFIX = re.compile(r"^(xai-|gh[pousr]_|sk_(?:test|live)_|xox[baprs]-|AKIA|sk-(?:proj-)?)")
 _lock = threading.Lock()

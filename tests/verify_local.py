@@ -290,8 +290,45 @@ def webhook_checks(tmp):
     os.environ["GROK_BOT_WEBHOOK_URL"] = "http://127.0.0.1:1/nope"
     grokbot_notify.notify({"event": "sweep_complete"})
     check(True, "webhook failure does not raise")
+
+    # Async webhook: returns immediately even on a slow endpoint and still sends redacted JSON
+    async_box = {}
+    delivered = threading.Event()
+
+    class SlowHandler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            import time as _time
+            _time.sleep(0.35)
+            n = int(self.headers.get("Content-Length", 0) or 0)
+            async_box["body"] = self.rfile.read(n)
+            self.send_response(204)
+            self.end_headers()
+            delivered.set()
+
+        def log_message(self, *args):
+            pass
+
+    slow_srv = ThreadingHTTPServer(("127.0.0.1", 0), SlowHandler)
+    threading.Thread(target=slow_srv.serve_forever, daemon=True).start()
+    os.environ["GROK_BOT_WEBHOOK_URL"] = f"http://127.0.0.1:{slow_srv.server_address[1]}/hook"
+    os.environ["GROK_BOT_WEBHOOK_KEY"] = "wk-async"
+    check(grokbot_notify.is_configured(), "is_configured true when url and key are set")
+    import time
+    t0 = time.monotonic()
+    info = grokbot_notify.notify_async({"event": "sweep_complete", "repo": "workshop", "value": secret})
+    elapsed = time.monotonic() - t0
+    check(elapsed < 0.2, "notify_async returns immediately without blocking on slow endpoint")
+    check(info == {"event": "sweep_complete", "configured": True, "sent": True}, "notify_async returns metadata")
+    check(delivered.wait(timeout=3), "notify_async delivers payload in background")
+    slow_srv.shutdown()
+    check(secret not in async_box["body"].decode(), "notify_async strips secret values")
+
     os.environ.pop("GROK_BOT_WEBHOOK_URL", None)
     os.environ.pop("GROK_BOT_WEBHOOK_KEY", None)
+    check(not grokbot_notify.is_configured(), "is_configured false when unset")
+    unconf = grokbot_notify.notify_async({"event": "sweep_complete"})
+    check(unconf == {"event": "sweep_complete", "configured": False, "sent": False},
+          "notify_async reports unconfigured cleanly")
 
 
 def _mock_op(tmp):

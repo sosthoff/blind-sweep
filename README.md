@@ -109,4 +109,5 @@ export GROK_BOT_WEBHOOK_KEY="..."
 ```bash
 python3 tests/verify_local.py
 python3 tests/verify_vault.py
+python3 tests/verify_ui.py
 ```

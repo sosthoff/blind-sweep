@@ -103,7 +103,7 @@ def needs_reset():
 
 def reset(clear_lie=True):
     """Rebuild the leaky workshop and its provider keys before the HTTP response returns."""
-    out, code = sh([PY, str(ROOT / "demo" / "make_workshop.py")])
+    out, code = sh([PY, str(ROOT / "demo" / "make_workshop.py"), str(WORKSHOP)])
     if code != 0:
         raise RuntimeError(out[:200] or "workshop rebuild failed")
     findings = scanner.scan(WORKSHOP)
