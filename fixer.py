@@ -23,17 +23,37 @@ class Vault:
             self.stored = {k: v for k, v in self.stored.items()
                            if not (isinstance(k, tuple) and len(k) > 1 and k[1] == name)}
         if not self.dry_run:
-            payload = json.dumps({"value": value, "concealed": True})
-            for verb in ("create", "edit"):  # edit when the name already exists
-                r = subprocess.run(["op", "environment", "secret", verb, name, "-",
-                                    "--environment", self.environment],
-                                   input=payload, capture_output=True, text=True)
-                if r.returncode == 0:
-                    break
-            else:
-                raise RuntimeError(f"1Password refused to store {name}: {r.stderr.strip()[:200]}")
+            self._write(name, value)
         self.stored[key] = name
         return f"stored in 1Password Environment as {name}" + (" (dry run)" if self.dry_run else "")
+
+    def _write(self, name, value):
+        """Update NAME if the Environment has it, otherwise create it.
+
+        Never create blindly: `op environment secret create` accepts a name that already exists
+        and adds a second copy, and from then on 1Password refuses to edit, read or delete either
+        copy by name (secrets have no other identifier). So edit first, and create only when op
+        says the name is not there."""
+        payload = json.dumps({"value": value, "concealed": True})
+
+        def op(verb):
+            return subprocess.run(["op", "environment", "secret", verb, name, "-",
+                                   "--environment", self.environment],
+                                  input=payload, capture_output=True, text=True)
+
+        r = op("edit")
+        if r.returncode == 0:
+            return
+        err = r.stderr.lower()
+        if "more than one" in err:
+            raise RuntimeError(
+                f"{name} exists more than once in 1Password Environment {self.environment}, and 1Password "
+                f"can't update a duplicated name. Delete the extra copies of {name} in the 1Password app, then run again.")
+        if "no secret with the provided name" in err:
+            r = op("create")
+            if r.returncode == 0:
+                return
+        raise RuntimeError(f"1Password refused to store {name}: {r.stderr.strip()[:200]}")
 
 
 def rewrite(root, finding, name):
