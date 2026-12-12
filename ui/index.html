@@ -1354,7 +1354,7 @@ function runSweep() {
     prog = null; touched = new Set(); renderProgress();
     setGrokBot(null);
     setLeaks(0, { reset: true });
-    $("feed").innerHTML = "";
+    $("feed").innerHTML = '<div class="thinking">Connecting to Grok</div>';
     receipts = []; selected = -1; selectedStation = -1;
     stations = []; findingsById = {}; activeId = null; elfMode = "wrench";
     $("claimsFoot").textContent = "Claims vs Receipts: —";
@@ -1378,6 +1378,7 @@ function runSweep() {
       stations.forEach(s => { if (s.state === "ready") s.state = "leak"; });
       renderShop();
       renderTree();
+      feed(`<span class="fn">list_findings</span>()`, "call");
       feed(`<b>${list.length} findings</b> <span class="k">(this is all Grok gets)</span>`, "warn");
       list.forEach(f => feed(`<div class="finding"><span class="k">${f.id}</span><span>${esc(f.kind)}</span>
         <span class="k">at</span><span>${esc(f.file)}${f.line ? ":" + f.line : ""}${f.only_in_git_history ? ' <span class="red">(' + esc(f.only_in_git_history) + ")</span>" : ""}</span>

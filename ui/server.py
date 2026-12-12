@@ -244,17 +244,34 @@ class Handler(BaseHTTPRequestHandler):
                   "/api/guard/agent": agent_guard, "/api/repos": lambda: repos(10)}
         if path not in routes:
             return self._json({"error": "not found"}, 404)
+        if path == "/api/reset" and STATE.get("cancel"):
+            STATE["cancel"].set()
         with STATE["lock"]:
             try:
                 self._json(routes[path]())
+            except (BrokenPipeError, ConnectionResetError):
+                pass
             except Exception as e:
-                self._json({"error": f"{type(e).__name__}: {e}"}, 500)
+                try:
+                    self._json({"error": f"{type(e).__name__}: {e}"}, 500)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
 
     def stream_sweep(self):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Accel-Buffering", "no")
         self.end_headers()
+        try:
+            self.wfile.write(b": connected\n\n")
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            return
+
+        cancel = threading.Event()
+        if STATE.get("cancel"):
+            STATE["cancel"].set()
 
         def send(kind, data):
             if kind == "done":
@@ -263,22 +280,28 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(f"event: {kind}\ndata: {json.dumps(data)}\n\n".encode())
                 self.wfile.flush()
             except (BrokenPipeError, ConnectionResetError):
-                pass
+                cancel.set()
 
         with STATE["lock"]:
+            if cancel.is_set():
+                return
+            STATE["cancel"] = cancel
             if needs_reset():
                 snap = reset(clear_lie=False)
                 send("auto_reset", snap)
             sweep.LISTENERS.append(send)
             try:
-                sweep.run_sweep(str(WORKSHOP), STATE["vault"])
+                sweep.run_sweep(str(WORKSHOP), STATE["vault"], cancel=cancel)
             except BaseException as e:  # run_sweep may sys.exit on missing key
                 send("error", {"message": str(e) or type(e).__name__})
             finally:
                 sweep.LISTENERS.remove(send)
-        send("files", files_view())
-        send("provider", {"rows": provider_status()})
-        send("end", {})
+                if STATE.get("cancel") is cancel:
+                    STATE["cancel"] = None
+        if not cancel.is_set():
+            send("files", files_view())
+            send("provider", {"rows": provider_status()})
+            send("end", {})
 
     def log_message(self, *args):
         pass

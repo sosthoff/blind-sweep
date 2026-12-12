@@ -320,7 +320,7 @@ class Sweep:
         return {"remaining_in_working_tree": [f.public() for f in left]}
 
 
-def run_sweep(repo, vault_env, dry_run=False):
+def run_sweep(repo, vault_env, dry_run=False, cancel=None):
     """Run the elf on a repo. Returns (sweep, final_report_text)."""
     if not os.environ.get("XAI_API_KEY"):
         sys.exit("Missing XAI_API_KEY. Run with: op run --environment <id> -- python sweep.py ...")
@@ -339,8 +339,12 @@ def run_sweep(repo, vault_env, dry_run=False):
     sweep.outbound += [m["content"] for m in messages]
 
     for _ in range(MAX_TURNS):
+        if cancel and cancel.is_set():
+            return sweep, ""
         emit("thinking")
         msg = client.chat.completions.create(model=MODEL, messages=messages, tools=TOOLS).choices[0].message
+        if cancel and cancel.is_set():
+            return sweep, ""
         if not msg.tool_calls:
             report = sweep.redact(msg.content or "")
             print("\n" + report)
@@ -350,6 +354,8 @@ def run_sweep(repo, vault_env, dry_run=False):
         if msg.content:
             emit("grok_says", text=sweep.redact(msg.content))
         for call in msg.tool_calls:
+            if cancel and cancel.is_set():
+                return sweep, ""
             args_ = load_tool_args(call.function.arguments)
             if args_ is None:
                 emit("tool_call", name=call.function.name, args={})
