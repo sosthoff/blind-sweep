@@ -12,9 +12,10 @@
     --gold: #ffcc66; --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
+  html, body { margin: 0; min-height: 100%; }
   body { background: radial-gradient(1200px 600px at 80% -10%, #1b2a55 0%, var(--bg) 60%); color: var(--text);
-         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column; overflow: hidden; }
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; display: flex; flex-direction: column;
+         min-height: 100vh; overflow-x: hidden; overflow-y: auto; }
   #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
   header, nav, main, footer { position: relative; z-index: 1; }
 
@@ -130,35 +131,49 @@
   .stat .t { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .07em; margin-top: 6px; }
   .stat.hero { background: var(--green-bg); border-color: rgba(61,220,151,.4); } .stat.hero .v { color: var(--green); }
 
-  .sweep-layout { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(200px, 250px); }
+  .sweep-layout { grid-template-columns: 1fr; grid-template-rows: minmax(210px, 240px) minmax(300px, 1fr) minmax(112px, 134px); }
   #stageCols { height: 100%; min-height: 0; }
-  .litmus-row { display: grid; grid-template-columns: minmax(220px, .9fr) minmax(340px, 1.15fr); gap: 14px; min-height: 0; }
-  .litmus-foot { display: flex; justify-content: space-between; gap: 12px; padding: 8px 14px;
+  .workshop-hero { border-color: #293860; box-shadow: 0 8px 28px rgba(0,0,0,.28); }
+  .workshop-hero > h2 .shop-legend { display: inline-flex; align-items: center; gap: 12px; margin-left: 8px;
+                                     text-transform: none; letter-spacing: 0; font-size: 11.5px; font-weight: 500; color: var(--muted); }
+  .workshop-hero > h2 .shop-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .workshop-hero > h2 .ldot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .workshop-hero > h2 .ldot.pass { background: #ffcc66; box-shadow: 0 0 6px #ffb703; }
+  .workshop-hero > h2 .ldot.fail { background: #ff4455; box-shadow: 0 0 6px #ff4455; }
+  .workshop-hero > h2 .ldot.unlit { background: #334160; border: 1px solid #6b7c9e; }
+  .litmus-strip .body { display: flex; align-items: stretch; gap: 8px; overflow-x: auto; overflow-y: hidden; padding: 10px 14px; }
+  .litmus-strip .receipt { flex: 0 0 215px; margin-bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+  .litmus-strip .empty { align-self: center; }
+  .litmus-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 16px;
                  border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
-  .receipt { padding: 8px 10px; border-radius: 9px; background: var(--panel2); margin-bottom: 7px; cursor: pointer; }
-  .receipt.on { outline: 1px solid var(--gold); }
+  .receipt { padding: 8px 10px; border-radius: 9px; background: var(--panel2); margin-bottom: 7px; cursor: pointer;
+             border: 1px solid transparent; transition: border-color .15s; }
+  .receipt:hover { border-color: #364770; }
+  .receipt.on { outline: 1px solid var(--gold); border-color: var(--gold); }
   .receipt .what { display: flex; gap: 8px; align-items: center; }
-  .receipt .sub { color: var(--muted); font: 12px var(--mono); margin-top: 4px; }
+  .receipt .sub { color: var(--muted); font: 11.5px var(--mono); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   h2 button.ghost, h2 label.lie { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 600; }
   h2 button.ghost { padding: 4px 10px; font-size: 12px; }
   label.lie { color: var(--gold); font-size: 12px; display: flex; gap: 6px; align-items: center; cursor: pointer; }
-  .tree-body { display: flex; align-items: center; justify-content: center; padding: 8px 10px 0; overflow: hidden; }
-  .tree-key { flex: 0 0 auto; margin: 0; padding: 8px 12px 10px; color: var(--muted); font-size: 12px;
-              text-align: center; letter-spacing: .01em; line-height: 1.3; }
+  .tree-body { display: flex; align-items: center; justify-content: center; padding: 6px 10px; overflow: hidden; }
   #shop { width: 100%; height: 100%; display: block; }
   .station { cursor: pointer; }
   .station .toy { transform-origin: 26px 104px; transition: transform .28s cubic-bezier(.2,.8,.2,1); }
   .station:not(.pass) .toy { transform: rotate(-11deg) translateY(2px); }
   .station.pass .toy { transform: rotate(0deg); filter: drop-shadow(0 0 4px #3ddc97); }
-  .station .tag { fill: #eef3ff; font: 700 11px system-ui, -apple-system, sans-serif; text-anchor: middle; }
+  .station .tag { fill: #e3ecff; font: 700 11.5px system-ui, -apple-system, sans-serif; text-anchor: middle; letter-spacing: .01em; }
+  .station .tag-bg { fill: #17233f; stroke: #2c3d66; stroke-width: 1; }
+  .station.pass .tag-bg { fill: rgba(22, 163, 74, .18); stroke: rgba(61, 220, 151, .45); }
+  .station.misjudged .tag-bg, .station.fail .tag-bg { fill: rgba(185, 28, 28, .28); stroke: rgba(255, 93, 108, .65); }
   .station .boom { transform-origin: 26px 68px; animation: blast .75s ease-in-out infinite; }
   .station.pass .boom { display: none; opacity: 0; }
   .station.misjudged .boom { animation: relight .38s ease-out .3s both, blast .6s ease-in-out .7s infinite; }
   .smoke { animation: smokeup 1.15s ease-out infinite; }
   .sparkle { animation: twinkle 1.4s ease-in-out infinite; }
   .station.on .toy { filter: drop-shadow(0 0 5px var(--gold)); }
+  .station.on .tag-bg { stroke: var(--gold); stroke-width: 1.4; }
   .station .mis-badge { fill: #ffe4e8; font: 800 7.5px system-ui, sans-serif; text-anchor: middle; letter-spacing: .03em; }
-  #crew { transform: translate(var(--px, 3%), var(--py, 8%)); transform-box: view-box; transform-origin: 0 0;
+  #crew { transform: translate(var(--px, 3%), var(--py, 22%)); transform-box: view-box; transform-origin: 0 0;
           transition: transform .5s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
   #crew .elf { transform-box: fill-box; transform-origin: 50% 100%; }
   #crew:not(.idle) .elf { animation: hop .24s ease-in-out infinite alternate; }
@@ -168,10 +183,13 @@
   #crew:not(.idle) .tool { animation: bob .22s ease-in-out infinite; }
   #crew.recoil { animation: recoil .85s ease forwards; }
   .bulb { cursor: pointer; }
-  .bulb.pass circle { fill: #ffcc66; filter: drop-shadow(0 0 4px #ffb703); }
-  .bulb.unlit circle { fill: #141a2c; stroke: #6d7894; stroke-width: 1.5; }
-  .bulb.fail circle { fill: #ff3344; animation: flicker .5s steps(2, end) infinite; }
-  .bulb.on circle { stroke: #fff; stroke-width: 1.4; }
+  .bulb .b-halo { opacity: 0; transition: opacity .35s ease; }
+  .bulb.pass .b-halo { opacity: .65; fill: #ffb703; }
+  .bulb.pass .b-glass { fill: url(#bulbOn); stroke: #ffe8a3; stroke-width: .7; filter: drop-shadow(0 0 4px #ffb703); }
+  .bulb.unlit .b-glass { fill: url(#bulbOff); stroke: #5a6d94; stroke-width: .9; }
+  .bulb.fail .b-halo { opacity: .7; fill: #ff3344; animation: flicker .5s steps(2, end) infinite; }
+  .bulb.fail .b-glass { fill: url(#bulbFail); stroke: #ffb3bc; stroke-width: .9; animation: flicker .5s steps(2, end) infinite; }
+  .bulb.on .b-glass { stroke: #fff; stroke-width: 1.5; }
   @keyframes blast { 50% { transform: scale(1.09); } }
   @keyframes twinkle { 50% { opacity: .25; transform: scale(.8); } }
   @keyframes hop { to { transform: translateY(-2.5px); } }
@@ -181,8 +199,8 @@
   @keyframes bob { 50% { transform: translateY(-3px) rotate(-14deg); } }
   @keyframes recoil {
     0% { transform: translate(var(--px), var(--py)); }
-    32% { transform: translate(calc(var(--px) - 7%), calc(var(--py) - 5%)); }
-    100% { transform: translate(calc(var(--px) - 5%), var(--py)); }
+    32% { transform: translate(calc(var(--px) - 4.5%), calc(var(--py) - 5%)); }
+    100% { transform: translate(calc(var(--px) - 3%), var(--py)); }
   }
   @keyframes flicker { 50% { opacity: .2; } }
 
@@ -226,76 +244,113 @@
     </div>
   </div>
 
-  <!-- Steps 1-2: repo / grok / vault -->
+  <!-- Tab 1: Sweep & Rotate -->
   <section class="stage sweep-layout" id="stageMain">
-    <div class="stage grid3" id="stageCols">
-    <div class="panel">
+    <div class="panel workshop-hero">
       <h2>
         <svg class="h2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
-          <path d="M9.5 13.5 8 15l1.5 1.5M14.5 13.5 16 15l-1.5 1.5M12.5 12.5l-1 5" stroke-width="1.5"/>
+          <path d="M12 3 6.5 11h3L5 17.5h14L14.5 11h3L12 3z"/>
+          <path d="M12 17.5V21M9.5 21h5"/>
         </svg>
-        Workshop repo <span class="pill red" id="leakCount"></span>
+        North Pole Workshop
+        <span class="shop-legend" aria-hidden="true">
+          <span><i class="ldot pass"></i>verified</span>
+          <span><i class="ldot fail"></i>misjudged</span>
+          <span><i class="ldot unlit"></i>pending</span>
+        </span>
+        <span class="pill red" id="shopStatus">6 toys at risk</span>
       </h2>
-      <div class="tabs" id="tabs"></div>
-      <div class="body"><pre class="code" id="code"></pre></div>
-      <div id="history"></div>
-    </div>
-    <div class="panel">
-      <h2>
-        <svg class="h2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 4v3"/>
-          <circle cx="12" cy="3.2" r="1.2" fill="currentColor" stroke="none"/>
-          <rect x="4" y="7" width="16" height="12" rx="3.5"/>
-          <circle cx="9.2" cy="13" r="1.3" fill="currentColor" stroke="none"/>
-          <circle cx="14.8" cy="13" r="1.3" fill="currentColor" stroke="none"/>
-          <path d="M2 12.5h2M20 12.5h2"/>
-        </svg>
-        What Grok sees <span class="pill blue" id="model"></span>
-      </h2>
-      <div class="body"><div class="feed" id="feed"></div></div>
-    </div>
-    <div class="split">
-      <div class="panel">
-        <h2><span class="op">◉</span> 1Password Environment <span class="pill gray" id="vaultCount">0 secrets</span></h2>
-        <div class="body" id="vault"><div class="empty">Secrets the elf moves land here, concealed.</div></div>
-      </div>
-      <div class="panel">
-        <h2>🎄 North Pole Cloud
-          <label class="lie" title="Rotation returns a new key and leaves the old one live"><input type="checkbox" id="lie"> Lying provider</label>
-        </h2>
-        <div class="body" id="provider"></div>
-      </div>
-    </div>
-    </div>
-    <div class="litmus-row">
-      <div class="panel">
-        <h2>Litmus receipts <button class="ghost" id="replay" type="button">Replay</button></h2>
-        <div class="body" id="receipts"><div class="empty">No receipts yet. Each tool call gets an independent oracle.</div></div>
-        <div class="litmus-foot">
-          <span id="claimsFoot">Claims vs receipts: —</span>
-          <span id="wireFoot">Verified on the wire: 0 secrets</span>
-        </div>
-      </div>
-      <div class="panel">
-        <h2>North Pole workshop</h2>
-        <div class="body tree-body">
-          <svg id="shop" viewBox="0 0 480 156" role="img" aria-label="North Pole toy workshop">
-            <rect width="480" height="156" rx="8" fill="#10182e"/>
-            <rect x="8" y="8" width="38" height="26" rx="2" fill="#16385c" stroke="#395c84" stroke-width="1"/>
-            <path d="M27 8 v26 M8 21 h38" stroke="#8fd0ff" stroke-width="1.2"/>
-            <circle cx="15" cy="14" r="1.2" fill="#fff"/><circle cx="37" cy="16" r="1" fill="#fff"/><circle cx="20" cy="28" r="1.1" fill="#fff"/>
-            <rect x="4" y="106" width="336" height="13" rx="6" fill="#2c3347" stroke="#465270" stroke-width="1"/>
-            <g fill="#617094">
-              <rect x="20" y="110.5" width="16" height="4" rx="1.5"/><rect x="52" y="110.5" width="16" height="4" rx="1.5"/>
-              <rect x="84" y="110.5" width="16" height="4" rx="1.5"/><rect x="116" y="110.5" width="16" height="4" rx="1.5"/>
-              <rect x="148" y="110.5" width="16" height="4" rx="1.5"/><rect x="180" y="110.5" width="16" height="4" rx="1.5"/>
-              <rect x="212" y="110.5" width="16" height="4" rx="1.5"/><rect x="244" y="110.5" width="16" height="4" rx="1.5"/>
-              <rect x="276" y="110.5" width="16" height="4" rx="1.5"/><rect x="308" y="110.5" width="16" height="4" rx="1.5"/>
-            </g>
-            <circle cx="11" cy="112.5" r="4" fill="#94a3c4"/><circle cx="333" cy="112.5" r="4" fill="#94a3c4"/>
-            <text id="shopWait" x="172" y="78" fill="#8d98b5" font-size="13" text-anchor="middle">Workshop is quiet</text>
-            <g id="crew" class="idle">
+      <div class="body tree-body">
+        <svg id="shop" viewBox="0 0 920 176" preserveAspectRatio="xMidYMid meet" role="img" aria-label="North Pole toy workshop">
+          <defs>
+            <linearGradient id="shopWall" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0d1630"/>
+              <stop offset="82%" stop-color="#111d3a"/>
+              <stop offset="100%" stop-color="#0c1429"/>
+            </linearGradient>
+            <linearGradient id="beltGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#343f5c"/>
+              <stop offset="100%" stop-color="#222a40"/>
+            </linearGradient>
+            <radialGradient id="bulbOff" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#334366"/>
+              <stop offset="65%" stop-color="#1b2640"/>
+              <stop offset="100%" stop-color="#10182b"/>
+            </radialGradient>
+            <radialGradient id="bulbOn" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#fff8d6"/>
+              <stop offset="50%" stop-color="#ffd166"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </radialGradient>
+            <radialGradient id="bulbFail" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#ffd1d6"/>
+              <stop offset="48%" stop-color="#ff4d5a"/>
+              <stop offset="100%" stop-color="#b91c1c"/>
+            </radialGradient>
+            <radialGradient id="starGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffe899" stop-opacity=".85"/>
+              <stop offset="55%" stop-color="#ffb703" stop-opacity=".28"/>
+              <stop offset="100%" stop-color="#ffb703" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="treeGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffd166" stop-opacity=".28"/>
+              <stop offset="100%" stop-color="#ffd166" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <!-- workshop backdrop + floor strip -->
+          <rect width="920" height="176" rx="10" fill="url(#shopWall)"/>
+          <rect x="0" y="138" width="920" height="38" fill="#0b1224" opacity=".82"/>
+          <line x1="12" y1="138" x2="908" y2="138" stroke="#223156" stroke-width="1"/>
+
+          <!-- subtle festive top bunting -->
+          <path d="M18 10 Q110 24 202 10 T386 10 T570 10 T712 10" fill="none" stroke="#2a3c66" stroke-width="1.2"/>
+          <g opacity=".55">
+            <circle cx="64" cy="16" r="2.2" fill="#ff5d6c"/><circle cx="110" cy="17" r="2.2" fill="#ffd166"/><circle cx="156" cy="16" r="2.2" fill="#3ddc97"/>
+            <circle cx="248" cy="16" r="2.2" fill="#3b8cff"/><circle cx="294" cy="17" r="2.2" fill="#ff5d6c"/><circle cx="340" cy="16" r="2.2" fill="#ffd166"/>
+            <circle cx="432" cy="16" r="2.2" fill="#3ddc97"/><circle cx="478" cy="17" r="2.2" fill="#3b8cff"/><circle cx="524" cy="16" r="2.2" fill="#ff5d6c"/>
+            <circle cx="616" cy="16" r="2.2" fill="#ffd166"/><circle cx="662" cy="17" r="2.2" fill="#3ddc97"/>
+          </g>
+
+          <!-- frosted snowy night windows -->
+          <g opacity=".9">
+            <rect x="18" y="24" width="54" height="38" rx="4" fill="#132e54" stroke="#365580" stroke-width="1.3"/>
+            <path d="M45 24 v38 M18 43 h54" stroke="#6aa6db" stroke-width="1.2" opacity=".75"/>
+            <circle cx="28" cy="33" r="1.4" fill="#e6f3ff"/><circle cx="60" cy="31" r="1.1" fill="#e6f3ff"/>
+            <circle cx="34" cy="52" r="1.2" fill="#e6f3ff"/><circle cx="56" cy="54" r="1.5" fill="#e6f3ff"/>
+            <path d="M19 61 Q31 56 45 60 Q58 56 71 61 Z" fill="#cde7ff" opacity=".45"/>
+          </g>
+          <g opacity=".75">
+            <rect x="646" y="24" width="48" height="34" rx="4" fill="#132e54" stroke="#365580" stroke-width="1.2"/>
+            <path d="M670 24 v34 M646 41 h48" stroke="#6aa6db" stroke-width="1.1" opacity=".7"/>
+            <circle cx="656" cy="32" r="1.2" fill="#e6f3ff"/><circle cx="682" cy="35" r="1.4" fill="#e6f3ff"/><circle cx="661" cy="50" r="1.1" fill="#e6f3ff"/>
+            <path d="M647 57 Q660 53 670 56 Q682 53 693 57 Z" fill="#cde7ff" opacity=".4"/>
+          </g>
+
+          <!-- wide conveyor belt -->
+          <rect x="34" y="135" width="8" height="15" rx="2" fill="#1f2840"/>
+          <rect x="240" y="135" width="8" height="15" rx="2" fill="#1f2840"/>
+          <rect x="466" y="135" width="8" height="15" rx="2" fill="#1f2840"/>
+          <rect x="672" y="135" width="8" height="15" rx="2" fill="#1f2840"/>
+          <rect x="24" y="122" width="672" height="14" rx="7" fill="url(#beltGrad)" stroke="#4c5d82" stroke-width="1.1"/>
+          <g fill="#687aa3" opacity=".85">
+            <rect x="46" y="127" width="18" height="4" rx="1.6"/><rect x="86" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="126" y="127" width="18" height="4" rx="1.6"/><rect x="166" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="206" y="127" width="18" height="4" rx="1.6"/><rect x="246" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="286" y="127" width="18" height="4" rx="1.6"/><rect x="326" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="366" y="127" width="18" height="4" rx="1.6"/><rect x="406" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="446" y="127" width="18" height="4" rx="1.6"/><rect x="486" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="526" y="127" width="18" height="4" rx="1.6"/><rect x="566" y="127" width="18" height="4" rx="1.6"/>
+            <rect x="606" y="127" width="18" height="4" rx="1.6"/><rect x="646" y="127" width="18" height="4" rx="1.6"/>
+          </g>
+          <circle cx="32" cy="129" r="4.5" fill="#9aa9cc" stroke="#222b42" stroke-width="1"/>
+          <circle cx="688" cy="129" r="4.5" fill="#9aa9cc" stroke="#222b42" stroke-width="1"/>
+
+          <text id="shopWait" x="360" y="88" fill="#8d98b5" font-size="14" text-anchor="middle">Workshop is quiet</text>
+
+          <!-- Security Elves crew -->
+          <g id="crew" class="idle">
+            <g transform="scale(1.18)">
               <g class="elf">
                 <path d="M10 17 L18 2 L25 17 Z" fill="#e63946"/>
                 <circle cx="18" cy="2.5" r="2.6" fill="#fff"/>
@@ -334,18 +389,120 @@
                 <rect class="legR" x="19.5" y="43" width="3.5" height="7" rx="1.4" fill="#157a55"/>
               </g>
             </g>
-            <g id="benches"></g>
-            <svg x="348" y="4" width="128" height="148" viewBox="0 -28 120 196">
-              <polygon points="60,22 98,72 22,72" fill="#1f7a40"/>
-              <polygon points="60,52 108,112 12,112" fill="#176636"/>
-              <polygon points="60,82 114,148 6,148" fill="#0f4e28"/>
-              <rect x="52" y="148" width="16" height="16" rx="2" fill="#6b3a1a"/>
-              <polygon id="star" points="60,2 63.2,10.2 72,10.6 65.2,16 67.4,24.6 60,19.8 52.6,24.6 54.8,16 48,10.6 56.8,10.2" fill="#46506a"/>
-              <g id="bulbs"></g>
-            </svg>
+          </g>
+
+          <!-- toy stations on conveyor -->
+          <g id="benches"></g>
+
+          <!-- reworked Christmas tree centerpiece -->
+          <svg x="722" y="1" width="184" height="173" viewBox="0 -20 160 184">
+            <!-- warm ambient glow behind tree when lit -->
+            <ellipse id="treeAura" cx="80" cy="86" rx="68" ry="72" fill="url(#treeGlow)" opacity="0"/>
+            <!-- tree skirt + trunk -->
+            <ellipse cx="80" cy="156" rx="34" ry="6.5" fill="#7c1d28" stroke="#c89b3c" stroke-width="1"/>
+            <rect x="72" y="138" width="16" height="18" rx="2.5" fill="#6b3a1a"/>
+            <rect x="74" y="138" width="4" height="18" fill="#824923" opacity=".45"/>
+
+            <!-- 4 layered snow-dusted scalloped pine tiers -->
+            <path d="M80 86 C106 108 134 128 148 141 Q130 147 112 141 Q96 147 80 142 Q64 147 48 141 Q30 147 12 141 C26 128 54 108 80 86 Z" fill="#0f4e2a"/>
+            <path d="M15 139 Q30 145 48 139 Q64 145 80 140 Q96 145 112 139 Q130 145 145 139" fill="none" stroke="#b9e2ff" stroke-width="1.8" stroke-linecap="round" opacity=".32"/>
+
+            <path d="M80 60 C102 80 124 98 137 113 Q120 119 104 113 Q92 118 80 114 Q68 118 56 113 Q40 119 23 113 C36 98 58 80 80 60 Z" fill="#156336"/>
+            <path d="M26 111 Q41 117 56 111 Q68 116 80 112 Q92 116 104 111 Q119 117 134 111" fill="none" stroke="#cce9ff" stroke-width="1.7" stroke-linecap="round" opacity=".35"/>
+
+            <path d="M80 35 C98 52 115 68 124 83 Q110 88 96 83 Q88 87 80 84 Q72 87 64 83 Q50 88 36 83 C45 68 62 52 80 35 Z" fill="#1b7742"/>
+            <path d="M39 81 Q51 86 64 81 Q72 85 80 82 Q88 85 96 81 Q109 86 121 81" fill="none" stroke="#d8f0ff" stroke-width="1.6" stroke-linecap="round" opacity=".4"/>
+
+            <path d="M80 12 C93 26 105 40 112 54 Q100 59 88 54 Q80 57 72 54 Q60 59 48 54 C55 40 67 26 80 12 Z" fill="#228c4f"/>
+            <path d="M51 52 Q61 57 72 52 Q80 55 88 52 Q99 57 109 52" fill="none" stroke="#e4f5ff" stroke-width="1.5" stroke-linecap="round" opacity=".45"/>
+
+            <!-- draped fairy-light garland wires -->
+            <g id="garlands" fill="none" stroke="#5b6d8f" stroke-width="1.2" stroke-linecap="round" opacity=".8">
+              <path d="M56 46 Q80 56 104 46"/>
+              <path d="M43 76 Q80 90 117 76"/>
+              <path d="M30 107 Q80 123 130 107"/>
+              <path d="M22 134 Q80 148 138 134"/>
+            </g>
+
+            <!-- mini presents tucked under tree -->
+            <g>
+              <rect x="47" y="146" width="14" height="11" rx="1.6" fill="#ffd166"/>
+              <rect x="52.5" y="146" width="3" height="11" fill="#e63946"/>
+              <rect x="47" y="150" width="14" height="2.4" fill="#e63946"/>
+              <rect x="98" y="147" width="13" height="10" rx="1.6" fill="#3b8cff"/>
+              <rect x="103" y="147" width="3" height="10" fill="#ffd166"/>
+              <rect x="98" y="151" width="13" height="2.2" fill="#ffd166"/>
+            </g>
+
+            <!-- topper star + halo -->
+            <circle id="starHalo" cx="80" cy="4" r="19" fill="url(#starGlow)" opacity="0"/>
+            <polygon id="star" points="80,-9 83.6,-0.5 92.8,0.2 85.7,6.1 87.9,15 80,10.2 72.1,15 74.3,6.1 67.2,0.2 76.4,-0.5" fill="#4f5d7a" stroke="#7d8fb3" stroke-width=".7"/>
+
+            <!-- Litmus receipt glass bulbs -->
+            <g id="bulbs"></g>
           </svg>
+        </svg>
+      </div>
+    </div>
+
+    <div class="stage grid3" id="stageCols">
+      <div class="panel">
+        <h2>
+          <svg class="h2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+            <path d="M9.5 13.5 8 15l1.5 1.5M14.5 13.5 16 15l-1.5 1.5M12.5 12.5l-1 5" stroke-width="1.5"/>
+          </svg>
+          Workshop repo <span class="pill red" id="leakCount"></span>
+        </h2>
+        <div class="tabs" id="tabs"></div>
+        <div class="body"><pre class="code" id="code"></pre></div>
+        <div id="history"></div>
+      </div>
+      <div class="panel">
+        <h2>
+          <svg class="h2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 4v3"/>
+            <circle cx="12" cy="3.2" r="1.2" fill="currentColor" stroke="none"/>
+            <rect x="4" y="7" width="16" height="12" rx="3.5"/>
+            <circle cx="9.2" cy="13" r="1.3" fill="currentColor" stroke="none"/>
+            <circle cx="14.8" cy="13" r="1.3" fill="currentColor" stroke="none"/>
+            <path d="M2 12.5h2M20 12.5h2"/>
+          </svg>
+          What Grok sees <span class="pill blue" id="model"></span>
+        </h2>
+        <div class="body"><div class="feed" id="feed"></div></div>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <h2><span class="op">◉</span> 1Password Environment <span class="pill gray" id="vaultCount">0 secrets</span></h2>
+          <div class="body" id="vault"><div class="empty">Secrets the elf moves land here, concealed.</div></div>
         </div>
-        <p class="tree-key">warm bulb pass · red flicker fail</p>
+        <div class="panel">
+          <h2>
+            <svg class="h2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.5 19H7a4.5 4.5 0 0 1-.4-8.98A5.5 5.5 0 0 1 17.3 8.5 3.8 3.8 0 0 1 17.5 19z"/>
+            </svg>
+            North Pole Cloud
+            <label class="lie" title="Rotation returns a new key and leaves the old one live"><input type="checkbox" id="lie"> Lying provider</label>
+          </h2>
+          <div class="body" id="provider"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel litmus-strip">
+      <h2>
+        <svg class="h2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+          <rect x="9" y="3" width="6" height="4" rx="1"/>
+          <path d="m9 14 2 2 4-4"/>
+        </svg>
+        Litmus receipts <button class="ghost" id="replay" type="button">Replay</button>
+      </h2>
+      <div class="body" id="receipts"><div class="empty">No receipts yet. Each tool call gets an independent oracle.</div></div>
+      <div class="litmus-foot">
+        <span id="claimsFoot">Claims vs receipts: —</span>
+        <span id="wireFoot">Verified on the wire: 0 secrets</span>
       </div>
     </div>
   </section>
@@ -378,11 +535,10 @@ const api = async (path, opts = {}) => (await fetch(path, opts)).json();
 const post = path => api(path, { method: "POST" });
 
 const STEPS = [
-  { key: "leak", title: "The leak", say: `<span class="lead">Six live credentials are exposed across this repo.</span><small>Keys in <code>app.py</code>, <code>deploy.py</code>, <code>config.json</code>, <code>.env</code>, and <code>mcp.json</code> — every red key is live at North Pole Cloud.</small>`, btn: "Next: the elf →" },
-  { key: "sweep", title: "Sweep & rotate", say: `<span class="lead">Grok remediates every leak from redacted findings only.</span><small>Raw values move straight into 1Password and rotate at the provider — the middle column is everything Grok ever sees.</small>`, btn: "▶ Run the Security Elf" },
+  { key: "sweep", title: "Sweep & Rotate", say: `<span class="lead">Six live credentials leaked — Grok remediates from redacted findings only.</span><small>Values move straight into 1Password and rotate at North Pole Cloud — the middle column is everything Grok ever sees.</small>`, btn: "▶ Run the Security Elf" },
   { key: "proof", title: "Proof", say: `<span class="lead">Leaked keys are dead. Does the app still run?</span><small>Same code, two runs: bare Python vs. <code>op run</code> injecting fresh rotated keys from 1Password.</small>`, btn: "▶ Run the app" },
   { key: "guard", title: "Guards", say: `<span class="lead">Stop the next leak — from humans and AI coding agents.</span><small>A pre-commit hook heals staged secrets; a PreToolUse guard blocks agents from reading or writing raw credentials.</small>`, btn: "▶ Developer commits a key" },
-  { key: "scale", title: "Every repo", say: `<span class="lead">Scan every repository you own — locally.</span><small>Secrets stay on your machine; only redacted findings ever leave.</small>`, btn: "▶ Scan my GitHub" },
+  { key: "scale", title: "Every Repo", say: `<span class="lead">Scan every repository you own — locally.</span><small>Secrets stay on your machine; only redacted findings ever leave.</small>`, btn: "▶ Scan my GitHub" },
 ];
 let step = 0, files = [], current = null, stats = {}, done = new Set(), busy = false, vaultNames = new Set();
 let receipts = [], selected = -1, selectedStation = -1, wireSecrets = 0, vaultName = "", socketCount = 0;
@@ -391,18 +547,18 @@ let stations = [], findingsById = {}, activeId = null, elfMode = "wrench";
 
 function renderNav() {
   $("nav").innerHTML = STEPS.map((s, i) =>
-    `<div class="step ${i === step ? "on" : ""} ${done.has(i) ? "done" : ""}" data-i="${i}"><b>${done.has(i) ? "✓" : i + 1}</b>${s.title}</div>`).join("");
+    `<div class="step ${i === step ? "on" : ""} ${done.has(s.key) ? "done" : ""}" data-i="${i}"><b>${done.has(s.key) ? "✓" : i + 1}</b>${s.title}</div>`).join("");
   document.querySelectorAll(".step").forEach(el => el.onclick = () => go(+el.dataset.i));
 }
 function go(i) {
   step = Math.max(0, Math.min(STEPS.length - 1, i));
   const s = STEPS[step];
   $("say").innerHTML = s.say;
-  const finished = done.has(step) && step < STEPS.length - 1;
+  const finished = done.has(s.key) && step < STEPS.length - 1;
   $("go").textContent = finished ? `Next: ${STEPS[step + 1].title} →`
-    : s.key === "guard" && done.has(3.5) ? "▶ Agent tries to grab secrets" : s.btn;
+    : s.key === "guard" && done.has("guard_commit") ? "▶ Agent tries to grab secrets" : s.btn;
   $("go").disabled = busy;
-  $("stageMain").classList.toggle("hidden", !["leak", "sweep"].includes(s.key));
+  $("stageMain").classList.toggle("hidden", s.key !== "sweep");
   $("stageProof").classList.toggle("hidden", s.key !== "proof");
   $("stageGuard").classList.toggle("hidden", s.key !== "guard");
   $("stageScale").classList.toggle("hidden", s.key !== "scale");
@@ -499,10 +655,14 @@ function bulbSpots(n) {
   let left = n;
   for (let r = 0; r < rows && left > 0; r++) {
     const count = Math.min(r + 1, left);
-    const t = (r + 1) / (rows + 0.15);
-    const y = 30 + t * 110;
-    const half = 8 + t * 44;
-    for (let c = 0; c < count; c++) pts.push([60 - half + (2 * half) * ((c + 1) / (count + 1)), y]);
+    const t = (r + 1) / (rows + 0.25);
+    const y = 32 + t * 102;
+    const half = 12 + t * 46;
+    for (let c = 0; c < count; c++) {
+      const frac = count === 1 ? 0.5 : (c + 0.5) / count;
+      const arcDip = Math.sin(frac * Math.PI) * 5;
+      pts.push([80 - half + (2 * half) * frac, y + arcDip]);
+    }
     left -= count;
   }
   return pts;
@@ -522,21 +682,36 @@ function renderTree() {
   if (!g) return;
   const items = bulbItems();
   const pts = bulbSpots(items.length);
-  const radius = items.length > 12 ? 3.1 : 4.6;
+  const radius = items.length > 10 ? 4.1 : 5.4;
   g.innerHTML = pts.map((p, i) => {
     const it = items[i];
-    const crack = it.kind === "fail" ? `<path d="M${p[0] - 2} ${p[1] - 2} l4 4 M${p[0] + 2} ${p[1] - 2} l-4 4" stroke="#fff" stroke-width="0.7"/>` : "";
+    const x = p[0], y = p[1];
+    const crack = it.kind === "fail" ? `<path d="M${(x - 2.3).toFixed(1)} ${(y - 2.3).toFixed(1)} l4.6 4.6 M${(x + 2.3).toFixed(1)} ${(y - 2.3).toFixed(1)} l-4.6 4.6" stroke="#fff" stroke-width="0.9"/>` : "";
     const on = (it.receipt >= 0 && it.receipt === selected) || i === selectedStation;
-    return `<g class="bulb ${it.kind} ${on ? "on" : ""}" data-i="${i}" data-receipt="${it.receipt}"><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${radius}"/>${crack}</g>`;
+    return `<g class="bulb ${it.kind} ${on ? "on" : ""}" data-i="${i}" data-receipt="${it.receipt}">
+      <circle class="b-halo" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(radius * 1.9).toFixed(1)}"/>
+      <rect x="${(x - 2).toFixed(1)}" y="${(y - radius - 2.2).toFixed(1)}" width="4" height="2.7" rx="0.8" fill="#8b96ad"/>
+      <circle class="b-glass" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${radius}"/>
+      <circle cx="${(x - radius * 0.32).toFixed(1)}" cy="${(y - radius * 0.32).toFixed(1)}" r="${(radius * 0.24).toFixed(1)}" fill="#fff" opacity="${it.kind === "unlit" ? ".35" : ".85"}"/>
+      ${crack}
+    </g>`;
   }).join("");
   g.querySelectorAll(".bulb").forEach(el => el.onclick = () => {
     const rec = +el.dataset.receipt;
     if (rec >= 0) selectReceipt(rec);
     else selectStation(+el.dataset.i);
   });
+  const anyPass = items.some(it => it.kind === "pass");
   const starOn = wireSecrets === 0 && receipts.length > 0 && receipts.every(r => r.decision === "pass");
-  $("star").setAttribute("fill", starOn ? "#ffe08a" : "#46506a");
-  $("star").style.filter = starOn ? "drop-shadow(0 0 4px #ffe08a)" : "none";
+  const star = $("star"), starHalo = $("starHalo"), aura = $("treeAura"), garlands = $("garlands");
+  if (star) {
+    star.setAttribute("fill", starOn ? "#ffe08a" : "#4f5d7a");
+    star.setAttribute("stroke", starOn ? "#fff4cc" : "#7d8fb3");
+    star.style.filter = starOn ? "drop-shadow(0 0 6px #ffb703)" : "none";
+  }
+  if (starHalo) starHalo.setAttribute("opacity", starOn ? "1" : "0");
+  if (aura) aura.setAttribute("opacity", starOn ? "1" : anyPass ? ".45" : "0");
+  if (garlands) garlands.setAttribute("stroke", starOn ? "#d6b36a" : anyPass ? "#958669" : "#5b6d8f");
 }
 function secretLabel(s) {
   const k = String(s.kind || "");
@@ -579,14 +754,32 @@ function renderShop() {
   if (!g) return;
   if (wait) wait.style.display = stations.length ? "none" : "";
   const n = stations.length;
-  const slot = Math.min(55, Math.floor(330 / Math.max(n, 1)));
-  const startX = Math.max(6, Math.round((344 - n * slot) / 2));
+  const slot = Math.min(108, Math.floor(648 / Math.max(n, 1)));
+  const startX = Math.max(36, Math.round(36 + (648 - n * slot) / 2));
   g.innerHTML = stations.map((s, i) => {
-    const x = startX + i * slot;
+    const cx = startX + i * slot + slot / 2;
+    const tx = cx - 30;
     const on = (s.receipt >= 0 && s.receipt === selected) || (selectedStation >= 0 && i === selectedStation);
-    return `<g class="station ${s.state}${on ? " on" : ""}" data-i="${i}" transform="translate(${x} 0)">${toyMarkup(s.state, i)}<text class="tag" x="26" y="136">${esc(secretLabel(s))}</text></g>`;
+    const label = esc(secretLabel(s));
+    const pillW = Math.max(46, label.length * 7.8 + 18);
+    return `<g class="station ${s.state}${on ? " on" : ""}" data-i="${i}">
+      <g transform="translate(${tx.toFixed(1)} 2) scale(1.15)">${toyMarkup(s.state, i)}</g>
+      <rect class="tag-bg" x="${(cx - pillW / 2).toFixed(1)}" y="143" width="${pillW.toFixed(1)}" height="20" rx="10"/>
+      <text class="tag" x="${cx.toFixed(1)}" y="157">${label}</text>
+    </g>`;
   }).join("");
   g.querySelectorAll(".station").forEach(el => el.onclick = () => selectStation(+el.dataset.i));
+  const status = $("shopStatus");
+  if (status) {
+    const passed = stations.filter(s => s.state === "pass").length;
+    const bad = stations.filter(s => s.state === "misjudged" || s.state === "fail").length;
+    const working = stations.some(s => s.state === "work");
+    if (!n) { status.textContent = "idle"; status.className = "pill gray"; }
+    else if (bad) { status.textContent = `⚠ ${bad} misjudged · provider lied`; status.className = "pill red"; }
+    else if (passed === n) { status.textContent = `${passed}/${n} toys secured`; status.className = "pill green"; }
+    else if (working || passed > 0) { status.textContent = `securing ${passed}/${n}…`; status.className = "pill blue"; }
+    else { status.textContent = `${n} toys at risk`; status.className = "pill red"; }
+  }
   const crew = $("crew");
   if (crew) {
     const working = stations.some(s => s.state === "work");
@@ -594,9 +787,10 @@ function renderShop() {
     crew.classList.toggle("idle", !working && !mis);
     if (n) {
       const i = Math.max(0, stations.findIndex(s => s.id === activeId));
-      const x = startX + i * slot;
-      crew.style.setProperty("--px", ((x + 2) / 480 * 100).toFixed(1) + "%");
-      crew.style.setProperty("--py", "6%");
+      const cx = startX + i * slot + slot / 2;
+      const elfX = Math.max(12, cx - 54);
+      crew.style.setProperty("--px", (elfX / 920 * 100).toFixed(2) + "%");
+      crew.style.setProperty("--py", "22%");
     }
     crew.classList.toggle("recoil", mis);
     document.querySelectorAll("#crew .tool.wrench").forEach(el => { el.style.display = elfMode === "lock" ? "none" : ""; });
@@ -818,23 +1012,23 @@ function renderFinale() {
     ["", s ? s.moved : "–", "moved to 1Password"],
     ["", s ? s.rotated : "–", "keys rotated (old ones dead)"],
     ["", s ? s.left : "–", "left in files"],
-    ["", done.has(3) ? "2" : "–", "guards installed"],
+    ["", done.has("guard") ? "2" : "–", "guards installed"],
   ].map(([c, v, t]) => `<div class="stat ${c}"><div class="v">${v}</div><div class="t">${t}</div></div>`).join("");
 }
 
 $("go").onclick = async () => {
   if (busy || resetting) return;
   const key = STEPS[step].key;
-  if (key === "leak" || (done.has(step) && step < STEPS.length - 1)) { done.add(step); return go(step + 1); }
+  if (done.has(key) && step < STEPS.length - 1) return go(step + 1);
   busy = true; $("go").disabled = true;
   try {
-    if (key === "sweep") { await runSweep(); if (!resetting) done.add(1); }
-    if (key === "proof") { await runApp(); done.add(2); }
+    if (key === "sweep") { await runSweep(); if (!resetting) done.add("sweep"); }
+    if (key === "proof") { await runApp(); done.add("proof"); }
     if (key === "guard") {
-      if (!done.has(3.5)) { await runCommit(); done.add(3.5); }
-      else { await runAgent(); done.add(3); }
+      if (!done.has("guard_commit")) { await runCommit(); done.add("guard_commit"); }
+      else { await runAgent(); done.add("guard"); }
     }
-    if (key === "scale") { await runRepos(); done.add(4); }
+    if (key === "scale") { await runRepos(); done.add("scale"); }
   } finally { if (!resetting) { busy = false; go(step); } }
 };
 $("resetBtn").onclick = async () => {
@@ -885,7 +1079,7 @@ $("lie").onchange = async () => {
   const r = await api("/api/lie", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ lie: $("lie").checked }) });
   $("lie").checked = !!r.lie;
-  if (done.has(1)) { done.delete(1); go(step); }
+  if (done.has("sweep")) { done.delete("sweep"); go(step); }
 };
 $("replay").onclick = async () => {
   const data = await api("/api/litmus");
