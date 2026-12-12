@@ -1117,7 +1117,7 @@ function renderShop() {
   const bad = stations.filter(s => s.state === "misjudged" || s.state === "fail").length;
   const working = stations.some(s => s.state === "work");
   const burning = stations.some(s => s.state === "leak" || s.state === "work");
-  const emergency = bad > 0 || burning || wireSecrets > 0;
+  const emergency = bad > 0 || (prog !== null && burning) || wireSecrets > 0;
   if (emergency && finaleActive) clearFinale();
   const hero = $("workshopHero"), emergBadge = $("emergBadge");
   if (hero) {
