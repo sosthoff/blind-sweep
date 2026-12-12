@@ -930,15 +930,14 @@ function renderProgress() {
   const total = prog ? prog.total : (stations.length || 6);
   const inTree = prog ? prog.inTree : total;
   const phases = [
-    ["read", prog ? `Read ${total} findings` : "Read findings", "What Grok sees: masked previews only"],
-    ["fix", prog ? `Move to 1Password ${prog.fixed}/${inTree}` : "Move to 1Password", "Repo turns safe · 1Password fills up"],
-    ["rotate", prog ? `Rotate keys ${prog.rotated}/${total}` : "Rotate keys", "North Pole Cloud: LIVE → REVOKED"],
-    ["rescan", "Rescan", "Repo badge turns green"],
-    ["report", "Report", "Summary lands in What Grok sees"],
+    ["read", prog ? `Read ${total} Findings` : "Read Findings"],
+    ["fix", prog ? `Move to 1Password ${prog.fixed}/${inTree}` : "Move to 1Password"],
+    ["rotate", prog ? `Rotate Keys ${prog.rotated}/${total}` : "Rotate Keys"],
+    ["rescan", "Rescan"],
+    ["report", "Report"],
   ];
   if (!prog) {
-    el.innerHTML = phases.map(([, label]) => `<span class="ph">${esc(label)}</span>`).join("")
-      + `<span class="look idle">Ready · click Run the Security Elf</span>`;
+    el.innerHTML = phases.map(([, label]) => `<span class="ph">${esc(label)}</span>`).join("");
     return;
   }
   const cur = PHASES.indexOf(prog.phase);
@@ -946,7 +945,7 @@ function renderProgress() {
   el.innerHTML = phases.map(([, label], i) => {
     const cls = finished || i < cur ? "ok" : i === cur ? "now" : "";
     return `<span class="ph ${cls}">${cls === "ok" ? "✓ " : ""}${esc(label)}</span>`;
-  }).join("") + `<span class="look">${finished ? "Done · next: Proof →" : "👀 " + esc(phases[cur][2])}</span>`;
+  }).join("") + (finished ? `<span class="look">Done · Next: Proof →</span>` : "");
 }
 
 function renderNav() {
