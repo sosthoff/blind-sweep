@@ -18,10 +18,13 @@
   #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
   header, nav, main, footer { position: relative; z-index: 1; }
 
-  header { display: flex; align-items: center; gap: 18px; padding: 16px 28px 10px; }
-  .logo { font-size: 34px; }
-  h1 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
-  .tag { color: var(--muted); font-size: 14px; }
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 28px 10px; }
+  .logo { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border-radius: 12px;
+          background: linear-gradient(145deg, #1b2f58, #101c36); border: 1px solid rgba(99,164,255,.35);
+          box-shadow: 0 4px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08); }
+  .logo svg { width: 32px; height: 32px; display: block; }
+  h1 { margin: 0; font-size: 24px; letter-spacing: -.015em; line-height: 1.15; }
+  .tag { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
   .spacer { flex: 1; }
   .meter { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-radius: 14px;
            background: var(--green-bg); border: 1px solid rgba(61,220,151,.35); }
@@ -40,15 +43,20 @@
   nav .hint { color: var(--muted); font-size: 12px; margin-left: auto; }
 
   main { flex: 1; min-height: 0; padding: 0 28px; display: flex; flex-direction: column; gap: 14px; }
-  .callout { display: flex; align-items: center; gap: 16px; background: var(--panel); border: 1px solid var(--line);
-             border-radius: 14px; padding: 12px 18px; }
-  .callout .say { flex: 1; font-size: 17px; }
-  .callout .say small { display: block; color: var(--muted); font-size: 13px; }
+  .callout { display: flex; align-items: center; gap: 18px; background: linear-gradient(90deg, rgba(59,140,255,.1), var(--panel) 38%);
+             border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: 14px; padding: 14px 20px; }
+  .callout .say { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .callout .say .lead { font-size: 16.5px; font-weight: 600; color: var(--text); letter-spacing: -.01em; line-height: 1.3; }
+  .callout .say small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
+  .callout .say code { font: 12px var(--mono); background: var(--panel2); color: #b9d3ff; padding: 1px 5px;
+                       border-radius: 5px; border: 1px solid var(--line); }
+  .callout .actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
   button.go { background: var(--blue); color: white; border: 0; border-radius: 10px; padding: 11px 18px;
-              font: 600 15px system-ui; cursor: pointer; white-space: nowrap; }
+              font: 600 14.5px system-ui; cursor: pointer; white-space: nowrap; }
   button.go:disabled { opacity: .5; cursor: progress; }
-  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 10px;
-                 padding: 10px 14px; cursor: pointer; font: 14px system-ui; }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+                 padding: 10px 14px; cursor: pointer; font: 500 14px system-ui; white-space: nowrap; }
+  button.ghost:hover:not(:disabled) { border-color: #3f507a; background: rgba(255,255,255,.03); }
 
   .stage { flex: 1; min-height: 0; display: grid; gap: 14px; }
   .grid3 { grid-template-columns: 1.25fr 1fr 0.95fr; }
@@ -84,7 +92,8 @@
         border-left: 3px solid var(--line); animation: pop .25s ease-out; }
   .ev.call { border-left-color: var(--blue); } .ev.call .fn { color: #9cc3ff; }
   .ev.ok { border-left-color: var(--green); } .ev.warn { border-left-color: var(--gold); }
-  .ev.say { font-family: system-ui; font-size: 14px; border-left-color: #b48cff; white-space: pre-wrap; }
+  .ev.say { font-family: system-ui; font-size: 13.5px; line-height: 1.5; border-left-color: #b48cff; white-space: pre-wrap; }
+  .ev.say code { font: 12px var(--mono); background: rgba(255,255,255,.07); padding: 1px 5px; border-radius: 4px; color: #c7dcff; }
   .ev .k { color: var(--muted); }
   .ev .red { color: var(--red); } .ev .grn { color: var(--green); }
   .thinking { color: var(--muted); font: 13px var(--mono); padding: 4px 2px; }
@@ -185,10 +194,21 @@
 <canvas id="snow"></canvas>
 
 <header>
-  <div class="logo">🧝</div>
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 36 36" fill="none">
+      <path d="M18 4 L30 8.5 V17.5 C30 25 24.8 30.6 18 33 C11.2 30.6 6 25 6 17.5 V8.5 Z" fill="#13284b" stroke="#3ddc97" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M12.5 11.5 L18 3.2 L23.5 11.5 Z" fill="#e63946"/>
+      <circle cx="18" cy="3.4" r="2" fill="#fff"/>
+      <rect x="11.5" y="10.5" width="13" height="2.6" rx="1.3" fill="#fff"/>
+      <path d="M14.5 18.5 V16.8 A3.5 3.5 0 0 1 21.5 16.8 V18.5" stroke="#9cc3ff" stroke-width="1.8" stroke-linecap="round"/>
+      <rect x="12.5" y="18.2" width="11" height="8.6" rx="2.2" fill="#3b8cff"/>
+      <circle cx="18" cy="22" r="1.5" fill="#ffd166"/>
+      <rect x="17.3" y="22.8" width="1.4" height="2.4" rx=".6" fill="#ffd166"/>
+    </svg>
+  </div>
   <div>
     <h1>Blind Sweep</h1>
-    <div class="tag">Santa's Security Elf: security agents that handle your secrets without ever seeing them</div>
+    <div class="tag">Santa's Security Elf: Security agents that handle your secrets without ever seeing them</div>
   </div>
   <div class="spacer"></div>
   <div class="meter" id="meter"><div class="n" id="leaks">0</div><div class="l">secrets<br>seen by Grok</div></div>
@@ -199,8 +219,10 @@
 <main>
   <div class="callout">
     <div class="say" id="say"></div>
-    <button class="ghost" id="resetBtn" title="Fresh leaky repo with new fake secrets">↺ Reset demo</button>
-    <button class="go" id="go"></button>
+    <div class="actions">
+      <button class="ghost" id="resetBtn" title="Fresh leaky repo with new fake secrets">↺ Reset Demo</button>
+      <button class="go" id="go"></button>
+    </div>
   </div>
 
   <!-- Steps 1-2: repo / grok / vault -->
@@ -339,11 +361,11 @@ const api = async (path, opts = {}) => (await fetch(path, opts)).json();
 const post = path => api(path, { method: "POST" });
 
 const STEPS = [
-  { key: "leak", title: "The leak", say: "A normal repo: xAI &amp; GitHub keys in <code>app.py</code>, a DB password in <code>config.json</code>, Stripe in <code>.env</code>, Slack in <code>mcp.json</code>, and an AWS key in <code>deploy.py</code>.<small>Every red key is live at its provider right now.</small>", btn: "Next: the elf →" },
-  { key: "sweep", title: "Sweep & rotate", say: "Grok fixes every leak from <b>redacted findings only</b>. Values go straight into 1Password, and every key gets rotated at the provider.<small>Watch the middle column: that is everything Grok ever sees.</small>", btn: "▶ Run the Security Elf" },
-  { key: "proof", title: "Proof", say: "The leaked keys are dead. Does the app still work?<small>Same code, two runs: with and without 1Password.</small>", btn: "▶ Run the app" },
-  { key: "guard", title: "Guards", say: "Stop the next leak, from humans <b>and</b> from AI agents.<small>A pre-commit hook that heals commits, and a hook that keeps coding agents away from secrets.</small>", btn: "▶ Developer commits a key" },
-  { key: "scale", title: "Every repo", say: "One more thing: every repo you own.<small>Scanned locally; only redacted findings ever leave the machine.</small>", btn: "▶ Scan my GitHub" },
+  { key: "leak", title: "The leak", say: `<span class="lead">Six live credentials are exposed across this repo.</span><small>Keys in <code>app.py</code>, <code>deploy.py</code>, <code>config.json</code>, <code>.env</code>, and <code>mcp.json</code> — every red key is live at North Pole Cloud.</small>`, btn: "Next: the elf →" },
+  { key: "sweep", title: "Sweep & rotate", say: `<span class="lead">Grok remediates every leak from redacted findings only.</span><small>Raw values move straight into 1Password and rotate at the provider — the middle column is everything Grok ever sees.</small>`, btn: "▶ Run the Security Elf" },
+  { key: "proof", title: "Proof", say: `<span class="lead">Leaked keys are dead. Does the app still run?</span><small>Same code, two runs: bare Python vs. <code>op run</code> injecting fresh rotated keys from 1Password.</small>`, btn: "▶ Run the app" },
+  { key: "guard", title: "Guards", say: `<span class="lead">Stop the next leak — from humans and AI coding agents.</span><small>A pre-commit hook heals staged secrets; a PreToolUse guard blocks agents from reading or writing raw credentials.</small>`, btn: "▶ Developer commits a key" },
+  { key: "scale", title: "Every repo", say: `<span class="lead">Scan every repository you own — locally.</span><small>Secrets stay on your machine; only redacted findings ever leave.</small>`, btn: "▶ Scan my GitHub" },
 ];
 let step = 0, files = [], current = null, stats = {}, done = new Set(), busy = false, vaultNames = new Set();
 let receipts = [], selected = -1, selectedStation = -1, wireSecrets = 0, vaultName = "", socketCount = 0;
@@ -714,7 +736,12 @@ function runSweep() {
     });
     es.addEventListener("flagged", e => { const d = JSON.parse(e.data); feed(`⚠️ <b>${esc(d.id)}</b> needs a human: ${esc(d.reason)}`, "warn"); });
     es.addEventListener("rescan", e => { const d = JSON.parse(e.data); feed(`🔎 rescan: <b class="${d.remaining ? "red" : "grn"}">${d.remaining} left</b> in the working tree`, d.remaining ? "warn" : "ok"); });
-    es.addEventListener("report_text", e => feed(esc(JSON.parse(e.data).text).replace(/\*\*(.*?)\*\*/g, "<b>$1</b>"), "say"));
+    es.addEventListener("report_text", e => feed(
+      esc(JSON.parse(e.data).text)
+        .replace(/\*\*(.*?)\*\*/g, "<b>$1</b>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>"),
+      "say"
+    ));
     es.addEventListener("done", e => {
       if (!live()) return;
       stats = JSON.parse(e.data);
