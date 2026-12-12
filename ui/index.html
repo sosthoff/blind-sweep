@@ -339,7 +339,7 @@ const api = async (path, opts = {}) => (await fetch(path, opts)).json();
 const post = path => api(path, { method: "POST" });
 
 const STEPS = [
-  { key: "leak", title: "The leak", say: "A normal repo: keys in code, a password in config, a <code>.env</code>, a token in an MCP config, and an AWS key “removed” but still in git history.<small>Every red key is live at its provider right now.</small>", btn: "Next: the elf →" },
+  { key: "leak", title: "The leak", say: "A normal repo: xAI &amp; GitHub keys in <code>app.py</code>, a DB password in <code>config.json</code>, Stripe in <code>.env</code>, Slack in <code>mcp.json</code>, and an AWS key in <code>deploy.py</code>.<small>Every red key is live at its provider right now.</small>", btn: "Next: the elf →" },
   { key: "sweep", title: "Sweep & rotate", say: "Grok fixes every leak from <b>redacted findings only</b>. Values go straight into 1Password, and every key gets rotated at the provider.<small>Watch the middle column: that is everything Grok ever sees.</small>", btn: "▶ Run the Security Elf" },
   { key: "proof", title: "Proof", say: "The leaked keys are dead. Does the app still work?<small>Same code, two runs: with and without 1Password.</small>", btn: "▶ Run the app" },
   { key: "guard", title: "Guards", say: "Stop the next leak, from humans <b>and</b> from AI agents.<small>A pre-commit hook that heals commits, and a hook that keeps coding agents away from secrets.</small>", btn: "▶ Developer commits a key" },
@@ -650,6 +650,13 @@ function runSweep() {
     const es = new EventSource("/api/sweep");
     sweepEs = es;
     const live = () => gen === sweepGen;
+    es.addEventListener("auto_reset", e => {
+      if (!live()) return;
+      const snap = JSON.parse(e.data);
+      renderFiles(snap);
+      renderProvider(snap.provider || []);
+      feed("↺ Workshop was already swept — auto-reset a fresh leaky demo.", "warn");
+    });
     es.addEventListener("start", e => {
       if (!live()) return;
       const { findings } = JSON.parse(e.data);
@@ -834,6 +841,7 @@ $("lie").onchange = async () => {
   const r = await api("/api/lie", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ lie: $("lie").checked }) });
   $("lie").checked = !!r.lie;
+  if (done.has(1)) { done.delete(1); go(step); }
 };
 $("replay").onclick = async () => {
   const data = await api("/api/litmus");

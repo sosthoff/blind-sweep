@@ -89,6 +89,17 @@ def workshop_snapshot():
             "stats": STATE["stats"]}
 
 
+def needs_reset():
+    """True when the demo workshop is missing, already swept clean, or has revoked keys."""
+    if not WORKSHOP.exists():
+        return True
+    findings = scanner.scan(WORKSHOP)
+    live_files = [f for f in findings if not f.commit]
+    if not live_files:
+        return True
+    return any(key_status(f.value) == 401 for f in live_files)
+
+
 def reset():
     """Rebuild the leaky workshop and its provider keys before the HTTP response returns."""
     out, code = sh([PY, str(ROOT / "demo" / "make_workshop.py")])
@@ -150,7 +161,7 @@ def agent_guard():
 def vault_names():
     out, code = sh(["op", "environment", "secret", "list", STATE["vault"], "--format=json"])
     try:
-        return {"names": [s["name"] for s in json.loads(out)]}
+        return {"names": list(dict.fromkeys(s["name"] for s in json.loads(out)))}
     except json.JSONDecodeError:
         return {"names": [], "error": out[:200]}
 
@@ -250,6 +261,9 @@ class Handler(BaseHTTPRequestHandler):
                 pass
 
         with STATE["lock"]:
+            if needs_reset():
+                snap = reset()
+                send("auto_reset", snap)
             sweep.LISTENERS.append(send)
             try:
                 sweep.run_sweep(str(WORKSHOP), STATE["vault"])

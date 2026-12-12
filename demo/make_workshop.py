@@ -31,7 +31,7 @@ fake = {
     "github": "ghp_" + rnd(36),
     "stripe": "sk_test_" + rnd(24),
     "db_password": "Reindeer-" + rnd(10),
-    "aws_old": "AKIA" + rnd(16, string.ascii_uppercase + string.digits),
+    "aws": "AKIA" + rnd(16, string.ascii_uppercase + string.digits),
     "slack": "xoxb-" + "-".join([rnd(11, string.digits), rnd(12, string.digits), rnd(24)]),
 }
 
@@ -42,15 +42,15 @@ git("init", "-q", "-b", "main")
 git("config", "user.email", "elf@northpole.test")
 git("config", "user.name", "Workshop Elf")
 
-# Commit 1: an AWS key that is later "removed" but lives on in git history.
-(ROOT / "deploy.py").write_text(f'AWS_ACCESS_KEY_ID = "{fake["aws_old"]}"\n\nprint("deploying sleigh firmware...")\n')
-git("add", ".")
-git("commit", "-q", "-m", "Add sleigh deploy script")
+# All 6 secrets live in the working tree so a normal sweep fixes and rotates every one cleanly.
+(ROOT / "deploy.py").write_text(f'''"""Sleigh firmware deployer."""
+import os
 
-(ROOT / "deploy.py").write_text('import os\n\nAWS_ACCESS_KEY_ID = os.environ.get("AWS_ACCESS_KEY_ID")\n\nprint("deploying sleigh firmware...")\n')
-git("commit", "-q", "-am", "Move AWS key to env (oops, it's still in history)")
+AWS_ACCESS_KEY_ID = "{fake["aws"]}"
 
-# Commit 2: the current, very leaky app.
+print("deploying sleigh firmware...")
+''')
+
 (ROOT / "app.py").write_text(f'''"""Toy Tracker: tells the workshop which toys are ready."""
 import json
 import os
@@ -91,4 +91,4 @@ git("commit", "-q", "-m", "Toy Tracker v1")
 
 keyservice.register(fake.values())  # North Pole Cloud knows these keys as active
 print(f"Leaky workshop ready at {ROOT}")
-print("Planted: 6 fake secrets (5 in files, 1 only in git history).")
+print("Planted: 6 fake secrets in the working tree (all live at North Pole Cloud).")
