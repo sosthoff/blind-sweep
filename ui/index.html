@@ -32,6 +32,13 @@
   .meter .n { font: 700 34px/1 var(--mono); color: var(--green); min-width: 26px; text-align: center; }
   .meter .l { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--green); line-height: 1.25; }
   .meter.bad { background: var(--red-bg); border-color: var(--red); } .meter.bad .n, .meter.bad .l { color: var(--red); }
+  .gb-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: 12px;
+             background: var(--panel); border: 1px solid var(--line); color: var(--muted);
+             font: 600 12.5px/1.2 system-ui; white-space: nowrap; transition: border-color .2s, background .2s, color .2s; }
+  .gb-pill .gb-ico { width: 18px; height: 18px; flex: 0 0 18px; display: block; }
+  .gb-pill.ready { border-color: rgba(59,140,255,.45); background: var(--blue-bg); color: #b9d3ff; }
+  .gb-pill.ok { border-color: rgba(61,220,151,.5); background: var(--green-bg); color: var(--green); }
+  .gb-pill.alert { border-color: rgba(255,93,108,.75); background: var(--red-bg); color: #ffd4d8; }
 
   nav { display: flex; gap: 8px; padding: 6px 28px 14px; align-items: center; }
   .step { border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 999px;
@@ -144,6 +151,12 @@
   .workshop-hero > h2 .ldot.fail { background: #ff4455; box-shadow: 0 0 6px #ff4455; }
   .workshop-hero > h2 .ldot.unlit { background: #334160; border: 1px solid #6b7c9e; }
   .litmus-panel .body { padding: 8px 12px; }
+  .mis-callout { padding: 9px 13px; background: linear-gradient(90deg, rgba(220,38,38,.36), rgba(153,27,27,.26));
+                 border-bottom: 1px solid rgba(255,93,108,.65); border-left: 4px solid #ff4d5a;
+                 color: #fff1f2; font: 700 13px/1.35 system-ui; letter-spacing: .01em;
+                 display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .mis-callout code { font: 700 12px var(--mono); background: rgba(0,0,0,.32); color: #ffd4d8;
+                      padding: 1px 5px; border-radius: 5px; }
   .litmus-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 14px;
                  border-top: 1px solid var(--line); color: var(--muted); font-size: 11.5px; }
   .receipt { padding: 7px 10px; border-radius: 9px; background: var(--panel2); margin-bottom: 6px; cursor: pointer;
@@ -152,9 +165,10 @@
   .receipt.on { outline: 1px solid var(--gold); border-color: var(--gold); }
   .receipt .what { display: flex; gap: 8px; align-items: center; }
   .receipt .sub { color: var(--muted); font: 11.5px var(--mono); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  h2 button.ghost, h2 label.lie { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 600; }
+  h2 button.ghost, h2 label.lie { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 600; flex-shrink: 0; white-space: nowrap; }
   h2 button.ghost { padding: 4px 10px; font-size: 12px; }
-  label.lie { color: var(--gold); font-size: 12px; display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  label.lie { color: var(--gold); font-size: 11.5px; display: flex; gap: 5px; align-items: center; cursor: pointer; }
+  .split .panel > h2 { padding: 10px 12px; gap: 6px; font-size: 12px; }
   .tree-body { display: flex; align-items: center; justify-content: center; padding: 6px 10px; overflow: hidden; }
   #shop { width: 100%; height: 100%; display: block; }
   .station { cursor: pointer; }
@@ -285,6 +299,10 @@
     <div class="tag">Santa's Security Elf: Security agents that handle your secrets without ever seeing them</div>
   </div>
   <div class="spacer"></div>
+  <div class="gb-pill" id="gbPill" title="Grok Bot Security Elf webhook status">
+    <svg class="gb-ico" aria-hidden="true"><use href="#ico-grokbot"/></svg>
+    <span id="gbText">Grok Bot Elf · idle</span>
+  </div>
   <div class="meter" id="meter"><div class="n" id="leaks">0</div><div class="l">secrets<br>seen by Grok</div></div>
 </header>
 
@@ -315,7 +333,7 @@
           <span><i class="ldot fail"></i>misjudged</span>
           <span><i class="ldot unlit"></i>pending</span>
         </span>
-        <span class="pill red" id="shopStatus">6 toys at risk</span>
+        <span class="pill red" id="shopStatus">6 Toys at Risk</span>
       </h2>
       <div class="body tree-body">
         <svg id="shop" viewBox="0 0 920 176" preserveAspectRatio="xMidYMid meet" role="img" aria-label="North Pole toy workshop">
@@ -511,10 +529,11 @@
         </svg>
         Litmus receipts <button class="ghost" id="replay" type="button">Replay</button>
       </h2>
+      <div class="mis-callout hidden" id="misCallout" role="alert"></div>
       <div class="body" id="receipts"><div class="empty">No receipts yet. Each tool call gets an independent oracle.</div></div>
       <div class="litmus-foot">
-        <span id="claimsFoot">Claims vs receipts: —</span>
-        <span id="wireFoot">Verified on the wire: 0 secrets</span>
+        <span id="claimsFoot">Claims vs Receipts: —</span>
+        <span id="wireFoot">Verified on the wire: 0 Secrets</span>
       </div>
     </div>
     </div>
@@ -543,7 +562,7 @@
         <div class="panel">
           <h2>
             <svg class="h2-ico brand" aria-hidden="true"><use href="#ico-1password"/></svg>
-            1Password Environment <span class="pill gray" id="vaultCount">0 secrets</span>
+            1Password Environment <span class="pill gray" id="vaultCount">0 Secrets</span>
           </h2>
           <div class="body" id="vault"><div class="empty">Secrets the elf moves land here, concealed.</div></div>
         </div>
@@ -553,7 +572,7 @@
               <path d="M17.5 19H7a4.5 4.5 0 0 1-.4-8.98A5.5 5.5 0 0 1 17.3 8.5 3.8 3.8 0 0 1 17.5 19z"/>
             </svg>
             North Pole Cloud
-            <label class="lie" title="Rotation returns a new key and leaves the old one live"><input type="checkbox" id="lie"> Lying provider</label>
+            <label class="lie" title="Rotation returns a new key and leaves the old one live"><input type="checkbox" id="lie"> Lying Provider</label>
           </h2>
           <div class="body" id="provider"></div>
         </div>
@@ -600,6 +619,28 @@ let sweepEs = null, sweepGen = 0, resetting = false;
 let stations = [], findingsById = {}, activeId = null, elfMode = "wrench";
 let prog = null;            // sweep progress: { phase, total, inTree, fixed, rotated }
 let touched = new Set();    // 1Password names written during this run
+let grokbotWebhook = false, gbAlertedMisjudged = false;
+
+function setGrokBot(info) {
+  const pill = $("gbPill"), txt = $("gbText");
+  if (!pill || !txt) return;
+  if (!info) {
+    gbAlertedMisjudged = false;
+    pill.className = "gb-pill" + (grokbotWebhook ? " ready" : "");
+    txt.textContent = grokbotWebhook ? "Grok Bot webhook ready" : "Grok Bot Elf · idle";
+    return;
+  }
+  const ev = info.event || "sweep_complete";
+  if (ev === "litmus_misjudged") gbAlertedMisjudged = true;
+  const shown = gbAlertedMisjudged ? "litmus_misjudged" : ev;
+  if (info.sent) {
+    pill.className = "gb-pill " + (gbAlertedMisjudged ? "alert" : "ok");
+    txt.textContent = `Grok Bot alerted ✓ · ${shown}`;
+  } else {
+    pill.className = "gb-pill" + (gbAlertedMisjudged ? " alert" : "");
+    txt.textContent = `Grok Bot Elf · ${shown}`;
+  }
+}
 
 /* ---------- sweep progress strip ---------- */
 const PHASES = ["read", "fix", "rotate", "rescan", "report", "done"];
@@ -672,7 +713,7 @@ function renderFiles(data) {
   const errHist = H.filter(h => h.status !== 200 && h.status !== 401);
   const inFiles = files.filter(leaky).reduce((a, f) => a + (f.content.match(/⟦/g) || []).length, 0);
   const n = inFiles + liveHist.length;
-  $("leakCount").textContent = inFiles ? `${n} leaked` : liveHist.length ? `files clean · ${liveHist.length} live in history` : "clean";
+  $("leakCount").textContent = inFiles ? `${n} Leaked` : liveHist.length ? `Files Clean · ${liveHist.length} Live in History` : "Clean";
   $("leakCount").className = "pill " + (inFiles ? "red" : liveHist.length ? "gold" : "green");
   $("tabs").innerHTML = files.map(f =>
     `<span class="tab ${f.path === current ? "on" : ""} ${f.path === ".env" && !tracked.has(".env") && tracked.size ? "gone" : ""}" data-p="${esc(f.path)}"><span class="dot ${leaky(f) ? "leak" : ""}"></span>${esc(f.path)}</span>`).join("");
@@ -717,10 +758,10 @@ async function refreshVault() {
   const names = [...new Set(v.names || [])].sort((a, b) => touched.has(b) - touched.has(a));
   vaultNames = new Set(names);
   $("vault").innerHTML = names.length ? names.map(name => touched.has(name)
-    ? `<div class="row"><span>🔒</span><div class="grow"><div class="name">${esc(name)}</div><div class="sub">written this run</div></div><span class="pill green">new</span></div>`
-    : `<div class="row old"><span>🔒</span><div class="grow"><div class="name">${esc(name)}</div><div class="sub">from an earlier run</div></div><span class="pill blue">••••••</span></div>`).join("")
+    ? `<div class="row"><span>🔒</span><div class="grow"><div class="name">${esc(name)}</div><div class="sub">Written this run</div></div><span class="pill green">New</span></div>`
+    : `<div class="row old"><span>🔒</span><div class="grow"><div class="name">${esc(name)}</div><div class="sub">From an earlier run</div></div><span class="pill blue">••••••</span></div>`).join("")
     : '<div class="empty">Secrets the elf moves land here, concealed.</div>';
-  $("vaultCount").textContent = touched.size ? `${touched.size} written this run` : `${names.length} from earlier runs`;
+  $("vaultCount").textContent = touched.size ? `${touched.size} Written This Run` : `${names.length} From Earlier Runs`;
 }
 
 /* ---------- grok feed ---------- */
@@ -741,7 +782,7 @@ function setLeaks(n) {
   $("leaks").textContent = n;
   $("meter").classList.toggle("bad", n > 0);
   wireSecrets = n;
-  $("wireFoot").textContent = "Verified on the wire: " + n + " secrets";
+  $("wireFoot").textContent = "Verified on the wire: " + n + " Secrets";
   renderTree();
 }
 function bulbSpots(n) {
@@ -870,11 +911,11 @@ function renderShop() {
     const passed = stations.filter(s => s.state === "pass").length;
     const bad = stations.filter(s => s.state === "misjudged" || s.state === "fail").length;
     const working = stations.some(s => s.state === "work");
-    if (!n) { status.textContent = "idle"; status.className = "pill gray"; }
-    else if (bad) { status.textContent = `⚠ ${bad} misjudged · provider lied`; status.className = "pill red"; }
-    else if (passed === n) { status.textContent = `${passed}/${n} toys secured`; status.className = "pill green"; }
-    else if (working || passed > 0) { status.textContent = `securing ${passed}/${n}…`; status.className = "pill blue"; }
-    else { status.textContent = `${n} toys at risk`; status.className = "pill red"; }
+    if (!n) { status.textContent = "Idle"; status.className = "pill gray"; }
+    else if (bad) { status.textContent = `⚠ ${bad} Misjudged · Provider Lied`; status.className = "pill red"; }
+    else if (passed === n) { status.textContent = `${passed}/${n} Toys Secured`; status.className = "pill green"; }
+    else if (working || passed > 0) { status.textContent = `Securing ${passed}/${n}…`; status.className = "pill blue"; }
+    else { status.textContent = `${n} Toys at Risk`; status.className = "pill red"; }
   }
   const crew = $("crew");
   if (crew) {
@@ -926,8 +967,25 @@ function selectReceipt(i) {
   renderShop();
   document.getElementById("rc-" + i)?.scrollIntoView({ block: "nearest" });
 }
+const capDecision = d => d ? String(d).charAt(0).toUpperCase() + String(d).slice(1) : "—";
 function renderReceipts() {
   const el = $("receipts");
+  const misEl = $("misCallout");
+  const misRows = receipts.filter(r => r.decision === "misjudged");
+  if (misEl) {
+    if (misRows.length) {
+      const sample = misRows[misRows.length - 1];
+      const exp = (sample.meta && sample.meta.oracle_expected) || sample.expected || "401";
+      const got = (sample.meta && sample.meta.oracle_actual) || sample.outcome || "200";
+      const note = String(exp) === "401" && String(got) === "200" ? " (old key still live!)" : "";
+      const count = misRows.length > 1 ? ` · ${misRows.length}×` : "";
+      misEl.innerHTML = `<span>⚠ LITMUS: MISJUDGED · expected <code>${esc(exp)}</code>, got <code>${esc(got)}</code>${note}${count}</span>`;
+      misEl.classList.remove("hidden");
+    } else {
+      misEl.innerHTML = "";
+      misEl.classList.add("hidden");
+    }
+  }
   if (!receipts.length) {
     el.innerHTML = '<div class="empty">No receipts yet. Each tool call gets an independent oracle.</div>';
     renderTree();
@@ -938,15 +996,15 @@ function renderReceipts() {
     const got = (r.meta && r.meta.oracle_actual) || r.outcome || "—";
     const bad = r.decision !== "pass";
     return `<div class="receipt ${i === selected ? "on" : ""}" id="rc-${i}" data-i="${i}">
-      <div class="what"><span class="pill ${bad ? "red" : "green"}">${esc(r.decision)}</span><span class="name">${esc(r.action || "")}</span></div>
+      <div class="what"><span class="pill ${bad ? "red" : "green"}">${esc(capDecision(r.decision))}</span><span class="name">${esc(r.action || "")}</span></div>
       <div class="sub">${esc(exp)} → ${esc(got)}</div></div>`;
   }).join("");
   el.querySelectorAll(".receipt").forEach(node => node.onclick = () => selectReceipt(+node.dataset.i));
   renderTree();
 }
 function showClaims(d) {
-  const human = d.diagnosis === "misjudged" ? " · flagged for a human" : "";
-  $("claimsFoot").textContent = "Claims vs receipts: " + (d.diagnosis || "—") + human;
+  const human = d.diagnosis === "misjudged" ? " · Flagged for a human" : "";
+  $("claimsFoot").textContent = "Claims vs Receipts: " + capDecision(d.diagnosis) + human;
   if (d.wire_secrets_seen !== undefined) setLeaks(d.wire_secrets_seen);
   else renderTree();
 }
@@ -958,10 +1016,11 @@ function closeSweep() {
 }
 function blankPanels() {
   prog = null; touched = new Set(); renderProgress();
+  setGrokBot(null);
   receipts = []; selected = -1; selectedStation = -1;
   stations = []; findingsById = {}; activeId = null; elfMode = "wrench";
-  $("claimsFoot").textContent = "Claims vs receipts: —";
-  $("wireFoot").textContent = "Verified on the wire: 0 secrets";
+  $("claimsFoot").textContent = "Claims vs Receipts: —";
+  $("wireFoot").textContent = "Verified on the wire: 0 Secrets";
   setLeaks(0);
   renderReceipts();
   renderShop();
@@ -972,10 +1031,11 @@ function runSweep() {
     closeSweep();
     const gen = sweepGen;
     prog = null; touched = new Set(); renderProgress();
+    setGrokBot(null);
     $("feed").innerHTML = "";
     receipts = []; selected = -1; selectedStation = -1;
     stations = []; findingsById = {}; activeId = null; elfMode = "wrench";
-    $("claimsFoot").textContent = "Claims vs receipts: —";
+    $("claimsFoot").textContent = "Claims vs Receipts: —";
     renderReceipts();
     renderShop();
     const es = new EventSource("/api/sweep");
@@ -1044,13 +1104,17 @@ function runSweep() {
     es.addEventListener("rotated", async e => {
       if (!live()) return;
       const d = JSON.parse(e.data);
-      feed(`♻️ <b>${esc(d.id)}</b> ${esc(d.kind)} rotated: old key revoked, new key → <span class="grn">${esc(d.name)}</span>`, "ok");
+      feed(`♻️ <b>${esc(d.id)}</b> ${esc(d.kind)}: provider accepted rotation · new key → 1Password as <span class="grn">${esc(d.name)}</span>`, "ok");
       if (prog) { prog.rotated++; renderProgress(); }
       touched.add(d.name);
       renderProvider(await api("/api/provider"));
       renderFiles(await api("/api/files"));
       if (!live()) return;
       await refreshVault();
+    });
+    es.addEventListener("grokbot_notified", e => {
+      if (!live()) return;
+      setGrokBot(JSON.parse(e.data));
     });
     es.addEventListener("flagged", e => {
       const d = JSON.parse(e.data);
@@ -1212,6 +1276,8 @@ $("replay").onclick = async () => {
   const cfg = await api("/api/config");
   $("model").textContent = cfg.model;
   vaultName = cfg.vault_name || "";
+  grokbotWebhook = !!cfg.grokbot_webhook;
+  setGrokBot(null);
   $("lie").checked = !!cfg.lie;
   stats = cfg.stats || {};
   if (stats.leaks !== undefined) setLeaks(stats.leaks);

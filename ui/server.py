@@ -21,6 +21,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "demo")]
+import grokbot_notify  # noqa: E402
 import guard_agent  # noqa: E402
 import keyservice  # noqa: E402
 import litmus  # noqa: E402
@@ -218,6 +219,7 @@ class Handler(BaseHTTPRequestHandler):
                   "/api/litmus": lambda: {"rows": litmus.read_rows()},
                   "/api/config": lambda: {"vault": bool(STATE["vault"]), "vault_name": STATE["vault"],
                                           "grok": bool(os.environ.get("XAI_API_KEY")),
+                                          "grokbot_webhook": grokbot_notify.is_configured(),
                                           "model": sweep.MODEL, "stats": STATE["stats"], **provider_lie()}}
         if path in routes:
             return self._json(routes[path]())

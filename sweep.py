@@ -264,7 +264,7 @@ class Sweep:
         self.all_values.add(new)
         # Always edit/create this exact name. Never treat the new key as "already stored".
         self.vault.put(name, new, scanner.fingerprint_of(new), force=True)
-        say("green", f"  ♻️  {f.id} {f.kind} rotated: old key revoked, new key → 1Password as {name}")
+        say("green", f"  ♻️  {f.id} {f.kind}: provider accepted rotation · new key → 1Password as {name}")
         self.rotated.append((f, name))
         emit("rotated", id=f.id, kind=f.kind, name=name)
         return {"ok": True, "old_key": "revoked at provider",
@@ -380,7 +380,7 @@ def run_sweep(repo, vault_env, dry_run=False):
                 env_var = result.get("env_var") if isinstance(result, dict) else ""
                 if not env_var and finding is not None:
                     env_var = sweep._fixed_name(finding) or ""
-                grokbot_notify.notify({
+                notified = grokbot_notify.notify_async({
                     "event": "litmus_misjudged",
                     "repo": repo_name,
                     "file": finding.path if finding else "",
@@ -391,6 +391,7 @@ def run_sweep(repo, vault_env, dry_run=False):
                     "litmus_verdict": "misjudged",
                     "wire_secrets_seen": sweep.leaks(),
                 })
+                emit("grokbot_notified", **notified)
     else:
         say("red", "The elf ran out of steps.")
 
@@ -431,13 +432,14 @@ def run_sweep(repo, vault_env, dry_run=False):
     say("green" if overall == "pass" else "red", f"  litmus:             {overall}")
     emit("done", moved=len(sweep.fixed), rotated=len(sweep.rotated), flagged=len(sweep.rotate),
          left=len(left), leaks=sweep.leaks(), litmus=overall)
-    grokbot_notify.notify({
+    notified = grokbot_notify.notify_async({
         "event": "sweep_complete",
         "repo": repo_name,
         "outcome": "clean" if not left and overall == "pass" else overall,
         "litmus_verdict": overall,
         "wire_secrets_seen": truth["leaks"],
     })
+    emit("grokbot_notified", **notified)
     return sweep, report
 
 
