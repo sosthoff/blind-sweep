@@ -101,15 +101,16 @@ def needs_reset():
     return any(key_status(f.value) == 401 for f in live_files)
 
 
-def reset():
+def reset(clear_lie=True):
     """Rebuild the leaky workshop and its provider keys before the HTTP response returns."""
     out, code = sh([PY, str(ROOT / "demo" / "make_workshop.py")])
     if code != 0:
         raise RuntimeError(out[:200] or "workshop rebuild failed")
     findings = scanner.scan(WORKSHOP)
     # Register in this process so the in-process key service sees the new keys as live.
-    # Does not change Lying Provider mode; the checkbox stays whatever the presenter set.
     keyservice.register([f.value for f in findings if f.value])
+    if clear_lie:
+        set_provider_lie({"lie": False})
     STATE["leaked"] = {f.id: (f.kind, f.value) for f in findings}
     STATE["stats"] = {}
     log = litmus.log_path()
@@ -264,7 +265,7 @@ class Handler(BaseHTTPRequestHandler):
 
         with STATE["lock"]:
             if needs_reset():
-                snap = reset()
+                snap = reset(clear_lie=False)
                 send("auto_reset", snap)
             sweep.LISTENERS.append(send)
             try:

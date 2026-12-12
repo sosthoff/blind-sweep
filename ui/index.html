@@ -142,14 +142,29 @@
   .sweep-layout { grid-template-columns: 1fr; grid-template-rows: minmax(176px, 206px) minmax(0, 1fr); }
   .hero-row { display: grid; grid-template-columns: minmax(480px, 1.85fr) minmax(270px, 1fr); gap: 14px; min-height: 0; }
   #stageCols { height: 100%; min-height: 0; }
-  .workshop-hero { border-color: #293860; box-shadow: 0 8px 28px rgba(0,0,0,.28); }
-  .workshop-hero > h2 .shop-legend { display: inline-flex; align-items: center; gap: 12px; margin-left: 8px;
-                                     text-transform: none; letter-spacing: 0; font-size: 11.5px; font-weight: 500; color: var(--muted); }
-  .workshop-hero > h2 .shop-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .workshop-hero { border-color: #293860; box-shadow: 0 8px 28px rgba(0,0,0,.28); transition: border-color .3s, box-shadow .3s; }
+  .workshop-hero.emergency { border-color: rgba(255, 77, 90, .82); animation: emergencyPulse 1.85s ease-in-out infinite; }
+  .workshop-hero.emergency.misjudged { animation-duration: 1.05s; }
+  .workshop-hero > h2 { gap: 8px; }
+  .workshop-hero > h2 .shop-legend { display: inline-flex; align-items: center; gap: 10px; margin-left: 6px;
+                                     text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 500; color: var(--muted); }
+  .workshop-hero > h2 .shop-legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .workshop-hero > h2 .ldot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
   .workshop-hero > h2 .ldot.pass { background: #ffcc66; box-shadow: 0 0 6px #ffb703; }
   .workshop-hero > h2 .ldot.fail { background: #ff4455; box-shadow: 0 0 6px #ff4455; }
   .workshop-hero > h2 .ldot.unlit { background: #334160; border: 1px solid #6b7c9e; }
+  .workshop-hero > h2 .shop-pills { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .workshop-hero > h2 .shop-pills .pill { margin-left: 0; }
+  .emerg-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px;
+                 background: rgba(220, 38, 38, .28); border: 1px solid rgba(255, 93, 108, .72);
+                 color: #ffd4d8; font: 700 10px/1.25 system-ui; letter-spacing: .04em;
+                 text-transform: uppercase; white-space: nowrap; flex-shrink: 0;
+                 animation: badgePulse 1.4s ease-in-out infinite; }
+  @keyframes emergencyPulse {
+    0%, 100% { box-shadow: 0 8px 28px rgba(0,0,0,.28), 0 0 0 1px rgba(255, 77, 90, .24), 0 0 16px rgba(255, 77, 90, .18); }
+    50% { box-shadow: 0 8px 28px rgba(0,0,0,.28), 0 0 0 2px rgba(255, 77, 90, .55), 0 0 26px rgba(255, 77, 90, .42); }
+  }
+  @keyframes badgePulse { 0%, 100% { opacity: 1; } 50% { opacity: .66; } }
   .litmus-panel .body { padding: 8px 12px; }
   .mis-callout { padding: 9px 13px; background: linear-gradient(90deg, rgba(220,38,38,.36), rgba(153,27,27,.26));
                  border-bottom: 1px solid rgba(255,93,108,.65); border-left: 4px solid #ff4d5a;
@@ -169,12 +184,47 @@
   h2 button.ghost { padding: 4px 10px; font-size: 12px; }
   label.lie { color: var(--gold); font-size: 11.5px; display: flex; gap: 5px; align-items: center; cursor: pointer; }
   .split .panel > h2 { padding: 10px 12px; gap: 6px; font-size: 12px; }
-  .tree-body { display: flex; align-items: center; justify-content: center; padding: 6px 10px; overflow: hidden; }
+  .tree-body { position: relative; display: flex; align-items: center; justify-content: center; padding: 6px 10px; overflow: hidden; }
   #shop { width: 100%; height: 100%; display: block; }
   .station { cursor: pointer; }
+  .station .toy-wrap { transform-box: fill-box; transform-origin: 50% 60%; }
   .station .toy { transform-origin: 26px 104px; transition: transform .28s cubic-bezier(.2,.8,.2,1); }
   .station:not(.pass) .toy { transform: rotate(-11deg) translateY(2px); }
   .station.pass .toy { transform: rotate(0deg); filter: drop-shadow(0 0 4px #3ddc97); }
+  .station .toy-bow { opacity: 0; transform-box: fill-box; transform-origin: 50% 80%; transform: scale(0); }
+  #shop.finale-bows .station .toy-bow { animation: bowPop .44s cubic-bezier(.22, 1.45, .36, 1) var(--bow-delay, 0ms) forwards; }
+  #shop.finale-hop .station .toy-wrap { animation: toyHop .78s cubic-bezier(.32, .05, .28, 1) var(--hop-delay, 0ms) forwards; }
+  #shop.finale-hop .station .tag-bg, #shop.finale-hop .station .tag { transition: opacity .45s ease; opacity: .22; }
+  #shop.finale-fly .station .tag-bg, #shop.finale-fly .station .tag { opacity: 0; }
+  #santaSleigh { opacity: 0; transform: translate(960px, 20px); pointer-events: none; }
+  #shop.finale-sleigh-in #santaSleigh { animation: sleighIn .82s cubic-bezier(.2, .9, .24, 1) forwards; }
+  #shop.finale-fly #santaSleigh { animation: sleighFly 1.3s cubic-bezier(.38, 0, .2, 1) forwards; }
+  #santaSleigh .cargo-item { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; transform: scale(.25); }
+  #shop.finale-hop #santaSleigh .cargo-item { animation: cargoPop .28s cubic-bezier(.2, 1.45, .4, 1) var(--cargo-delay, 0ms) forwards; }
+  #santaSleigh .sleigh-trail { opacity: 0; transition: opacity .25s ease; }
+  #shop.finale-fly #santaSleigh .sleigh-trail { opacity: 1; }
+  #finaleSnow { opacity: 0; pointer-events: none; transition: opacity .65s ease; }
+  #shop.finale-fly #finaleSnow { opacity: 1; }
+  #finaleSnow .sflake { animation: flakeDrift 3.6s linear infinite; }
+  .finale-overlay { position: absolute; top: 6px; bottom: 6px; left: 10px; right: 21%; display: flex; align-items: center;
+                    justify-content: center; pointer-events: none; opacity: 0; transform: translateY(6px) scale(.97);
+                    transition: opacity .65s cubic-bezier(.2,.8,.2,1), transform .65s cubic-bezier(.2,.8,.2,1); z-index: 3; }
+  .finale-overlay.show { opacity: 1; transform: translateY(0) scale(1); }
+  .finale-card { text-align: center; padding: 11px 22px 12px; border-radius: 14px; max-width: 94%;
+                 background: radial-gradient(circle at 50% 0%, rgba(61,220,151,.22), rgba(11,18,36,.92) 72%);
+                 border: 1px solid rgba(255,209,102,.55);
+                 box-shadow: 0 10px 30px rgba(0,0,0,.46), 0 0 28px rgba(61,220,151,.18), inset 0 1px 0 rgba(255,244,204,.22);
+                 backdrop-filter: blur(5px); }
+  .finale-card .f-eyebrow { font: 700 10px/1.2 var(--mono); letter-spacing: .13em; text-transform: uppercase;
+                            color: var(--green); margin-bottom: 4px; }
+  .finale-card .f-title { font: 900 25px/1.06 system-ui, -apple-system, sans-serif; letter-spacing: .06em;
+                          background: linear-gradient(90deg, #ffe899 0%, #ffd166 46%, #5ef2b3 100%);
+                          -webkit-background-clip: text; background-clip: text; color: transparent;
+                          filter: drop-shadow(0 2px 10px rgba(255, 209, 102, .24)); }
+  .finale-card .f-stats { margin-top: 6px; font: 600 12px/1.3 var(--mono); color: #dce7ff;
+                          display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+  .finale-card .f-stats b { color: var(--green); font-weight: 700; }
+  .finale-card .f-stats .gold { color: #ffd166; }
   .station .tag { fill: #e3ecff; font: 700 11.5px system-ui, -apple-system, sans-serif; text-anchor: middle; letter-spacing: .01em; }
   .station .tag-bg { fill: #17233f; stroke: #2c3d66; stroke-width: 1; }
   .station.pass .tag-bg { fill: rgba(22, 163, 74, .18); stroke: rgba(61, 220, 151, .45); }
@@ -217,6 +267,37 @@
     100% { transform: translate(calc(var(--px) - 3%), var(--py)); }
   }
   @keyframes flicker { 50% { opacity: .2; } }
+  @keyframes bowPop {
+    0% { opacity: 0; transform: scale(0) rotate(-18deg); }
+    65% { opacity: 1; transform: scale(1.24) rotate(6deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+  @keyframes toyHop {
+    0% { transform: translate(0px, 0px) scale(1); opacity: 1; }
+    46% { transform: translate(calc(var(--hop-dx, 0px) * .54), -62px) scale(.9) rotate(8deg); opacity: 1; }
+    86% { transform: translate(var(--hop-dx, 0px), -40px) scale(.5) rotate(14deg); opacity: 1; }
+    100% { transform: translate(var(--hop-dx, 0px), -34px) scale(.26); opacity: 0; }
+  }
+  @keyframes cargoPop {
+    0% { opacity: 0; transform: scale(.25) translateY(-6px); }
+    100% { opacity: 1; transform: scale(1) translateY(0px); }
+  }
+  @keyframes sleighIn {
+    0% { opacity: 0; transform: translate(940px, 14px) rotate(4deg); }
+    20% { opacity: 1; }
+    100% { opacity: 1; transform: translate(502px, 20px) rotate(0deg); }
+  }
+  @keyframes sleighFly {
+    0% { opacity: 1; transform: translate(502px, 20px) rotate(0deg) scale(1); }
+    28% { opacity: 1; transform: translate(592px, 4px) rotate(-9deg) scale(.96); }
+    100% { opacity: 0; transform: translate(980px, -108px) rotate(-14deg) scale(.72); }
+  }
+  @keyframes flakeDrift {
+    0% { transform: translate(0px, -14px); opacity: 0; }
+    15% { opacity: .88; }
+    85% { opacity: .76; }
+    100% { transform: translate(12px, 186px); opacity: 0; }
+  }
 
   /* sweep progress: always seated on Tab 1 so Run causes zero layout shift */
   .progress { display: flex; flex-wrap: nowrap; gap: 7px; align-items: center; font-size: 12.5px; color: var(--muted); min-height: 28px; overflow: hidden; }
@@ -321,7 +402,7 @@
   <!-- Tab 1: Sweep & Rotate -->
   <section class="stage sweep-layout" id="stageMain">
     <div class="hero-row">
-    <div class="panel workshop-hero">
+    <div class="panel workshop-hero" id="workshopHero">
       <h2>
         <svg class="h2-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 3 6.5 11h3L5 17.5h14L14.5 11h3L12 3z"/>
@@ -333,7 +414,10 @@
           <span><i class="ldot fail"></i>Misjudged</span>
           <span><i class="ldot unlit"></i>Pending</span>
         </span>
-        <span class="pill red" id="shopStatus">6 Toys at Risk</span>
+        <span class="shop-pills">
+          <span class="emerg-badge hidden" id="emergBadge">⚠ WORKSHOP EMERGENCY</span>
+          <span class="pill red" id="shopStatus">6 Toys at Risk</span>
+        </span>
       </h2>
       <div class="body tree-body">
         <svg id="shop" viewBox="0 0 920 176" preserveAspectRatio="xMidYMid meet" role="img" aria-label="North Pole toy workshop">
@@ -469,6 +553,68 @@
           <!-- toy stations on conveyor -->
           <g id="benches"></g>
 
+          <!-- Santa's sleigh finale group (slides in from right, collects toys, flies off top-right) -->
+          <g id="santaSleigh" aria-hidden="true">
+            <!-- stardust takeoff trail -->
+            <g class="sleigh-trail">
+              <circle cx="-12" cy="54" r="3" fill="#ffe899" opacity=".85"/>
+              <circle cx="-26" cy="59" r="2.2" fill="#ffd166" opacity=".68"/>
+              <circle cx="-40" cy="53" r="1.8" fill="#5ef2b3" opacity=".62"/>
+              <circle cx="-54" cy="61" r="1.5" fill="#ffe899" opacity=".48"/>
+              <path d="M-20 44 l1.6 3.5 3.5 1.6 -3.5 1.6 -1.6 3.5 -1.6-3.5 -3.5-1.6 3.5-1.6z" fill="#ffe899"/>
+              <path d="M-46 47 l1.1 2.4 2.4 1.1 -2.4 1.1 -1.1 2.4 -1.1-2.4 -2.4-1.1 2.4-1.1z" fill="#ffd166"/>
+            </g>
+            <!-- gift sack + 6 cargo items that pop in as toys hop aboard -->
+            <path d="M24 34 Q22 14 40 12 Q58 12 62 34 Z" fill="#9b2226" stroke="#e07a5f" stroke-width="1"/>
+            <path d="M36 12 Q42 7 48 12" fill="none" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/>
+            <g class="sleigh-cargo">
+              <g class="cargo-item" style="--cargo-delay:540ms"><rect x="44" y="21" width="13" height="13" rx="2" fill="#e63946"/><rect x="49" y="21" width="3" height="13" fill="#ffd166"/><rect x="44" y="26" width="13" height="2.4" fill="#ffd166"/></g>
+              <g class="cargo-item" style="--cargo-delay:690ms"><rect x="58" y="19" width="12" height="15" rx="2.5" fill="#3a86ff"/><circle cx="62" cy="24" r="1.3" fill="#fff"/><circle cx="66" cy="24" r="1.3" fill="#fff"/><rect x="61" y="28" width="6" height="3" rx=".8" fill="#90e0ef"/></g>
+              <g class="cargo-item" style="--cargo-delay:840ms"><rect x="71" y="22" width="14" height="12" rx="2" fill="#2a9d8f"/><rect x="70" y="20" width="16" height="3" rx="1" fill="#ffd166"/><rect x="74" y="25" width="6" height="4" rx=".8" fill="#bde0fe"/></g>
+              <g class="cargo-item" style="--cargo-delay:990ms"><circle cx="91" cy="26" r="6" fill="#c68642"/><circle cx="87" cy="21" r="2.2" fill="#c68642"/><circle cx="95" cy="21" r="2.2" fill="#c68642"/><ellipse cx="91" cy="27.5" rx="2.6" ry="1.9" fill="#e6b88a"/></g>
+              <g class="cargo-item" style="--cargo-delay:1140ms"><path d="M53 10 Q59 15 58 24 L48 24 Q47 15 53 10 Z" fill="#edf2f4"/><path d="M53 10 Q56 13 57 16 L49 16 Q50 13 53 10 Z" fill="#ef233c"/><circle cx="53" cy="19" r="2.1" fill="#4cc9f0"/></g>
+              <g class="cargo-item" style="--cargo-delay:1290ms"><rect x="74" y="13" width="13" height="10" rx="1.5" fill="#e63946"/><ellipse cx="80.5" cy="13" rx="6.5" ry="1.8" fill="#fefae0" stroke="#ffd166" stroke-width="1"/><path d="M75 14 L78 22 L80.5 14 L83 22 L86 14" fill="none" stroke="#fff" stroke-width="1"/></g>
+            </g>
+            <!-- Santa seated at front -->
+            <g transform="translate(103, 5)">
+              <path d="M12 29 Q14 17 24 17 Q33 17 34 29 Z" fill="#d62828"/>
+              <path d="M12 28 h22" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="23" cy="13" r="6.2" fill="#f6c9a5"/>
+              <path d="M17.5 15 Q23 23.5 28.5 15 Q26 17.5 23 17 Q20 17.5 17.5 15 Z" fill="#fff"/>
+              <circle cx="21" cy="12" r="1" fill="#1d2438"/><circle cx="25.2" cy="12" r="1" fill="#1d2438"/>
+              <path d="M16 9 L23 1 L30 9 Z" fill="#e63946"/>
+              <rect x="15.5" y="7.8" width="15" height="2.8" rx="1.4" fill="#fff"/>
+              <circle cx="23" cy="1.2" r="2.2" fill="#fff"/>
+              <path d="M32 23 Q41 21 48 16" fill="none" stroke="#ffd166" stroke-width="1.3" stroke-linecap="round"/>
+            </g>
+            <!-- gold runners + struts -->
+            <path d="M14 63 L156 63 Q174 63 178 49 Q180 41 172 41 Q166 41 168 47" fill="none" stroke="#ffd166" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="42" y1="53" x2="42" y2="63" stroke="#e9c46a" stroke-width="2.6"/>
+            <line x1="94" y1="53" x2="94" y2="63" stroke="#e9c46a" stroke-width="2.6"/>
+            <line x1="138" y1="53" x2="142" y2="63" stroke="#e9c46a" stroke-width="2.6"/>
+            <!-- crimson & gold sleigh hull -->
+            <path d="M16 26 Q10 26 10 34 Q10 53 34 55 L138 55 Q156 55 162 41 Q165 32 155 29 Q147 28 143 35 L112 35 Q102 35 96 29 L24 29 Q20 26 16 26 Z" fill="#c81e2b" stroke="#ffd166" stroke-width="2"/>
+            <path d="M22 39 Q68 45 148 41" fill="none" stroke="#ffd166" stroke-width="1.7" stroke-linecap="round" opacity=".9"/>
+            <path d="M34 47 Q54 42 74 47 T114 47" fill="none" stroke="#ffe899" stroke-width="1.2" opacity=".75"/>
+            <circle cx="151" cy="36" r="2.2" fill="#ffd166"/>
+          </g>
+
+          <!-- gentle falling snow during finale fly-off -->
+          <g id="finaleSnow" aria-hidden="true">
+            <circle class="sflake" cx="48" cy="0" r="2.1" fill="#e6f3ff" style="animation-delay:0s"/>
+            <circle class="sflake" cx="104" cy="0" r="1.5" fill="#fff" style="animation-delay:.6s"/>
+            <circle class="sflake" cx="164" cy="0" r="2.3" fill="#cde7ff" style="animation-delay:1.2s"/>
+            <circle class="sflake" cx="222" cy="0" r="1.6" fill="#fff" style="animation-delay:.3s"/>
+            <circle class="sflake" cx="286" cy="0" r="2.0" fill="#e6f3ff" style="animation-delay:1.7s"/>
+            <circle class="sflake" cx="348" cy="0" r="1.4" fill="#fff" style="animation-delay:.9s"/>
+            <circle class="sflake" cx="412" cy="0" r="2.2" fill="#cde7ff" style="animation-delay:2.1s"/>
+            <circle class="sflake" cx="472" cy="0" r="1.6" fill="#fff" style="animation-delay:.4s"/>
+            <circle class="sflake" cx="534" cy="0" r="2.0" fill="#e6f3ff" style="animation-delay:1.4s"/>
+            <circle class="sflake" cx="596" cy="0" r="1.5" fill="#fff" style="animation-delay:.8s"/>
+            <circle class="sflake" cx="654" cy="0" r="2.2" fill="#cde7ff" style="animation-delay:2.4s"/>
+            <circle class="sflake" cx="702" cy="0" r="1.6" fill="#fff" style="animation-delay:1.1s"/>
+          </g>
+
           <!-- reworked Christmas tree centerpiece -->
           <svg x="722" y="1" width="184" height="173" viewBox="0 -20 160 184">
             <!-- warm ambient glow behind tree when lit -->
@@ -517,6 +663,13 @@
             <g id="bulbs"></g>
           </svg>
         </svg>
+        <div class="finale-overlay" id="finaleOverlay" aria-live="polite">
+          <div class="finale-card">
+            <div class="f-eyebrow">★ Litmus Verified · Zero Secrets Exposed</div>
+            <div class="f-title">CHRISTMAS SAVED</div>
+            <div class="f-stats" id="finaleStats">6 moved · 6 rotated · 0 secrets seen by Grok</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -620,6 +773,44 @@ let stations = [], findingsById = {}, activeId = null, elfMode = "wrench";
 let prog = null;            // sweep progress: { phase, total, inTree, fixed, rotated }
 let touched = new Set();    // 1Password names written during this run
 let grokbotWebhook = false, gbAlertedMisjudged = false;
+let finaleActive = false, finaleTimers = [];
+
+function clearFinale() {
+  finaleTimers.forEach(t => clearTimeout(t));
+  finaleTimers = [];
+  finaleActive = false;
+  const shop = $("shop");
+  if (shop) shop.classList.remove("finale-bows", "finale-sleigh-in", "finale-hop", "finale-fly");
+  const ov = $("finaleOverlay");
+  if (ov) ov.classList.remove("show");
+}
+
+function canRunFinale() {
+  if (!stations.length || !receipts.length) return false;
+  if (!stations.every(s => s.state === "pass")) return false;
+  if (!receipts.every(r => r.decision === "pass")) return false;
+  if (wireSecrets > 0 || (stats.leaks || 0) > 0 || (stats.left || 0) > 0) return false;
+  return true;
+}
+
+function startFinale() {
+  clearFinale();
+  if (!canRunFinale()) return;
+  finaleActive = true;
+  const shop = $("shop"), ov = $("finaleOverlay"), st = $("finaleStats");
+  const moved = stats.moved ?? stations.length;
+  const rotated = stats.rotated ?? stations.length;
+  const leaks = stats.leaks ?? wireSecrets;
+  if (st) {
+    st.innerHTML = `<span><b>${esc(moved)}</b> moved</span><span class="gold">·</span><span><b>${esc(rotated)}</b> rotated</span><span class="gold">·</span><span><b>${esc(leaks)}</b> secrets seen by Grok</span>`;
+  }
+  const at = (ms, fn) => finaleTimers.push(setTimeout(() => { if (finaleActive) fn(); }, ms));
+  at(40, () => shop && shop.classList.add("finale-bows"));
+  at(720, () => shop && shop.classList.add("finale-sleigh-in"));
+  at(1520, () => shop && shop.classList.add("finale-hop"));
+  at(2920, () => shop && shop.classList.add("finale-fly"));
+  at(3580, () => ov && ov.classList.add("show"));
+}
 
 function setGrokBot(info) {
   const pill = $("gbPill"), txt = $("gbText");
@@ -635,7 +826,7 @@ function setGrokBot(info) {
   const shown = gbAlertedMisjudged ? "litmus_misjudged" : ev;
   if (info.sent) {
     pill.className = "gb-pill " + (gbAlertedMisjudged ? "alert" : "ok");
-    txt.textContent = `Grok Bot alerted ✓ · ${shown}`;
+    txt.textContent = `Grok Bot alert sent · ${shown}`;
   } else {
     pill.className = "gb-pill" + (gbAlertedMisjudged ? " alert" : "");
     txt.textContent = `Grok Bot Elf · ${shown}`;
@@ -782,6 +973,7 @@ function setLeaks(n) {
   $("leaks").textContent = n;
   $("meter").classList.toggle("bad", n > 0);
   wireSecrets = n;
+  if (n > 0) clearFinale();
   $("wireFoot").textContent = "Verified on the wire: " + n + " Secrets";
   renderTree();
 }
@@ -877,13 +1069,25 @@ const TOYS = [
   // 5: Toy drum
   `<line x1="15" y1="70" x2="35" y2="79" stroke="#e9c46a" stroke-width="2" stroke-linecap="round"/><line x1="37" y1="70" x2="17" y2="79" stroke="#e9c46a" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="70" r="2" fill="#fff"/><circle cx="37" cy="70" r="2" fill="#fff"/><rect x="11" y="79" width="30" height="22" rx="2" fill="#e63946"/><ellipse cx="26" cy="79" rx="15" ry="3.5" fill="#fefae0" stroke="#ffd166" stroke-width="1.5"/><ellipse cx="26" cy="101" rx="15" ry="3" fill="#ffd166"/><path d="M12 81 L19 99 L26 81 L33 99 L40 81" fill="none" stroke="#fff" stroke-width="1.6"/>`,
 ];
-function toyMarkup(state, i) {
+const BOW_Y = [72, 66, 73, 69, 67, 74];
+function toyBow(i, s) {
+  if (i % TOYS.length === 0 || /slack/i.test(String((s && s.kind) || ""))) return "";
+  const y = BOW_Y[i % BOW_Y.length];
+  return `<g class="toy-bow" style="--bow-delay:${i * 75}ms">
+    <path d="M26 ${y} C19 ${y - 6}, 14 ${y + 1}, 22 ${y + 3} Z" fill="#e63946" stroke="#ffd166" stroke-width=".9"/>
+    <path d="M26 ${y} C33 ${y - 6}, 38 ${y + 1}, 30 ${y + 3} Z" fill="#e63946" stroke="#ffd166" stroke-width=".9"/>
+    <path d="M24.5 ${y + 2} l-3 6 l3 -1.2 Z M27.5 ${y + 2} l3 6 l-3 -1.2 Z" fill="#d62828"/>
+    <circle cx="26" cy="${y + 1}" r="2.3" fill="#ffd166" stroke="#b45309" stroke-width=".6"/>
+  </g>`;
+}
+function toyMarkup(state, i, s) {
   const broken = state !== "pass";
   const boom = broken ? `<g class="boom"><path d="M26 50 L30 34 L34 48 L48 39 L37 54 L50 61 L35 63 L41 75 L27 65 L19 76 L21 63 L8 60 L20 53 L12 40 Z" fill="#ffb703" stroke="#ff4d1a" stroke-width="1.3"/><path d="M26 53 L29 43 L32 52 L40 48 L33 56 L39 61 L29 61 L26 67 L23 61 L16 59 L22 54 Z" fill="#fff3b0"/><circle class="smoke" cx="15" cy="40" r="4.8" fill="#9aa3b5"/><circle class="smoke" cx="28" cy="31" r="4.2" fill="#d5dbe6" style="animation-delay:.22s"/><circle class="smoke" cx="39" cy="39" r="3.6" fill="#7f8798" style="animation-delay:.45s"/></g>` : "";
   const mis = state === "misjudged" ? `<rect x="1" y="21" width="50" height="11" rx="2.5" fill="#b91c1c" stroke="#fecaca" stroke-width=".8"/><text class="mis-badge" x="26" y="29">MISJUDGED</text>` : "";
   const crack = broken ? `<path d="M20 80 l5 6 -3 5 6 7" fill="none" stroke="#1b090e" stroke-width="1.8" stroke-linecap="round"/>` : "";
   const clean = state === "pass" ? `<g class="sparkle"><path d="M9 72 l1.6 3.6 3.6 1.6 -3.6 1.6 -1.6 3.6 -1.6-3.6 -3.6-1.6 3.6-1.6z" fill="#ffe08a"/></g><circle cx="41" cy="74" r="6" fill="#16a34a" stroke="#dcfce7" stroke-width="1.2"/><path d="M38 74 l2.2 2.2 4-4.2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>` : "";
-  return `${boom}${mis}<g class="toy">${TOYS[i % TOYS.length]}${crack}${clean}</g>`;
+  const bow = state === "pass" ? toyBow(i, s) : "";
+  return `${boom}${mis}<g class="toy">${TOYS[i % TOYS.length]}${crack}${clean}${bow}</g>`;
 }
 function renderShop() {
   const g = $("benches");
@@ -893,24 +1097,36 @@ function renderShop() {
   const n = stations.length;
   const slot = Math.min(108, Math.floor(648 / Math.max(n, 1)));
   const startX = Math.max(36, Math.round(36 + (648 - n * slot) / 2));
-  g.innerHTML = stations.map((s, i) => {
-    const cx = startX + i * slot + slot / 2;
-    const tx = cx - 30;
-    const on = (s.receipt >= 0 && s.receipt === selected) || (selectedStation >= 0 && i === selectedStation);
-    const label = esc(secretLabel(s));
-    const pillW = Math.max(46, label.length * 7.8 + 18);
-    return `<g class="station ${s.state}${on ? " on" : ""}" data-i="${i}">
-      <g transform="translate(${tx.toFixed(1)} 2) scale(1.15)">${toyMarkup(s.state, i)}</g>
-      <rect class="tag-bg" x="${(cx - pillW / 2).toFixed(1)}" y="143" width="${pillW.toFixed(1)}" height="20" rx="10"/>
-      <text class="tag" x="${cx.toFixed(1)}" y="157">${label}</text>
-    </g>`;
-  }).join("");
-  g.querySelectorAll(".station").forEach(el => el.onclick = () => selectStation(+el.dataset.i));
+  if (!finaleActive) {
+    g.innerHTML = stations.map((s, i) => {
+      const cx = startX + i * slot + slot / 2;
+      const tx = cx - 30;
+      const on = (s.receipt >= 0 && s.receipt === selected) || (selectedStation >= 0 && i === selectedStation);
+      const label = esc(secretLabel(s));
+      const pillW = Math.max(46, label.length * 7.8 + 18);
+      const hopDx = (575 - cx).toFixed(1);
+      return `<g class="station ${s.state}${on ? " on" : ""}" data-i="${i}">
+        <g class="toy-wrap" style="--hop-dx:${hopDx}px; --hop-delay:${i * 150}ms"><g transform="translate(${tx.toFixed(1)} 2) scale(1.15)">${toyMarkup(s.state, i, s)}</g></g>
+        <rect class="tag-bg" x="${(cx - pillW / 2).toFixed(1)}" y="143" width="${pillW.toFixed(1)}" height="20" rx="10"/>
+        <text class="tag" x="${cx.toFixed(1)}" y="157">${label}</text>
+      </g>`;
+    }).join("");
+    g.querySelectorAll(".station").forEach(el => el.onclick = () => selectStation(+el.dataset.i));
+  }
+  const passed = stations.filter(s => s.state === "pass").length;
+  const bad = stations.filter(s => s.state === "misjudged" || s.state === "fail").length;
+  const working = stations.some(s => s.state === "work");
+  const burning = stations.some(s => s.state === "leak" || s.state === "work");
+  const emergency = bad > 0 || burning || wireSecrets > 0;
+  if (emergency && finaleActive) clearFinale();
+  const hero = $("workshopHero"), emergBadge = $("emergBadge");
+  if (hero) {
+    hero.classList.toggle("emergency", emergency);
+    hero.classList.toggle("misjudged", bad > 0);
+  }
+  if (emergBadge) emergBadge.classList.toggle("hidden", !emergency);
   const status = $("shopStatus");
   if (status) {
-    const passed = stations.filter(s => s.state === "pass").length;
-    const bad = stations.filter(s => s.state === "misjudged" || s.state === "fail").length;
-    const working = stations.some(s => s.state === "work");
     if (!n) { status.textContent = "Idle"; status.className = "pill gray"; }
     else if (bad) { status.textContent = `⚠ ${bad} Misjudged · Provider Lied`; status.className = "pill red"; }
     else if (passed === n) { status.textContent = `${passed}/${n} Toys Secured`; status.className = "pill green"; }
@@ -974,6 +1190,7 @@ function renderReceipts() {
   const misRows = receipts.filter(r => r.decision === "misjudged");
   if (misEl) {
     if (misRows.length) {
+      clearFinale();
       const sample = misRows[misRows.length - 1];
       const exp = (sample.meta && sample.meta.oracle_expected) || sample.expected || "401";
       const got = (sample.meta && sample.meta.oracle_actual) || sample.outcome || "200";
@@ -1015,6 +1232,7 @@ function closeSweep() {
   if (sweepEs) { sweepEs.close(); sweepEs = null; }
 }
 function blankPanels() {
+  clearFinale();
   prog = null; touched = new Set(); renderProgress();
   setGrokBot(null);
   receipts = []; selected = -1; selectedStation = -1;
@@ -1029,6 +1247,7 @@ function runSweep() {
   return new Promise(resolve => {
     if (resetting) { resolve(); return; }
     closeSweep();
+    clearFinale();
     const gen = sweepGen;
     prog = null; touched = new Set(); renderProgress();
     setGrokBot(null);
@@ -1135,6 +1354,8 @@ function runSweep() {
       if (!stations.some(s => s.state === "misjudged" || s.state === "fail")) activeId = null;
       renderShop();
       phaseTo("done");
+      if (canRunFinale()) startFinale();
+      else clearFinale();
     });
     es.addEventListener("files", e => { if (!live()) return; renderFiles(JSON.parse(e.data)); });
     es.addEventListener("provider", e => { if (!live()) return; renderProvider(JSON.parse(e.data).rows); });
@@ -1217,13 +1438,16 @@ async function doReset() {
   $("resetBtn").textContent = "Resetting…";
   closeSweep();
   blankPanels();
+  $("lie").checked = false;
   $("feed").innerHTML = '<div class="empty">Resetting the workshop…</div>';
   let ready = false;
   try {
     await post("/api/reset");
+    await api("/api/lie", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lie: false }) }).catch(() => {});
     const snap = await api("/api/workshop");
     stats = {}; done = new Set();
-    if (snap.lie !== undefined) $("lie").checked = !!snap.lie;
+    $("lie").checked = !!snap.lie;
     renderFiles(snap);
     renderProvider(snap.provider || []);
     seedStations(snap.provider || []);

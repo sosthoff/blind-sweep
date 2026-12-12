@@ -22,9 +22,9 @@ $PY demo/make_workshop.py
 LEAKED=$(grep -o 'xai-[A-Za-z0-9]*' workshop/app.py)
 
 pause "1/7  The leaky workshop repo"
-grep -rnE "xai-|ghp_|sk_test_|xoxb-|password" workshop --exclude-dir=.git | grep -v startswith |
-  sed -E 's/(xai-|ghp_|sk_test_|xoxb-)[A-Za-z0-9-]+/\1**********/; s/(Reindeer-)[A-Za-z0-9]+/\1**********/' | cut -c1-95
-echo "…plus an AWS key that was 'removed' but still lives in git history."
+grep -rnE "xai-|ghp_|sk_test_|xoxb-|AKIA|password" workshop --exclude-dir=.git | grep -v startswith |
+  sed -E 's/(xai-|ghp_|sk_test_|xoxb-|AKIA)[A-Za-z0-9-]+/\1**********/; s/(Reindeer-)[A-Za-z0-9]+/\1**********/' | cut -c1-95
+echo "6 live secrets across app.py, deploy.py, config.json, .env, and .cursor/mcp.json."
 
 pause "2/7  The app works, and so does the leaked key at the provider"
 (cd workshop && python3 app.py)
