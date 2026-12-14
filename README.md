@@ -2,7 +2,7 @@
 
 **Security agents that handle your secrets without ever seeing them.**
 
-Mission: *Santa's Security Elf* (1Password × Grok Santa's Agenthon, Dec 12 2026).
+Mission: *Santa's Security Elf* (Project made for 1Password × Grok Santa's Agenthon, Dec 12 2026).
 
 ```
 Repo → Blind Sweep → 1Password Environment → Litmus Independent Oracles → Grok Bot Security Elf
